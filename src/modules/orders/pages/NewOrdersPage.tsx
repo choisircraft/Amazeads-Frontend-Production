@@ -8,6 +8,7 @@ import { CATEGORY_IDS } from "@/constants/categories";
 import { getPMNewOrders, UserRole } from "@/modules/project-manager/services/managerOrder.service";
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import CreateOrderIdModal from "@/modules/project-manager/components/CreateOrderIdModal";
+import OrderTotalCell from "../components/OrderTotalCell";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { formatDate } from "@/lib/formatDate";
 
@@ -235,9 +236,11 @@ export function NewOrdersPage({ role = "project-manager" }: { role?: UserRole })
 
                             {isFirstRow && (
                               <>
-                                <td rowSpan={projectsCount} style={{ fontWeight: 700 }} className="align-middle whitespace-nowrap">
-                                  ₹{(order.final_amount || 0).toLocaleString("en-IN")}
-                                </td>
+                                <OrderTotalCell
+                                  amount={order.final_amount}
+                                  paymentStatus={order.payment_status}
+                                  rowSpan={projectsCount}
+                                />
                                 <td rowSpan={projectsCount} style={{ fontWeight: 700 }} className="align-middle capitalize">
                                   {order.created_by_name || "Aslam"}
                                 </td>

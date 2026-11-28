@@ -15,6 +15,7 @@ import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import PMEditCompletionDateModal from "@/modules/project-manager/components/PMEditCompletionDateModal";
 import ProductionOrderPdfPreviewModal from "@/modules/project-manager/components/ProductionOrderPdfPreviewModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
+import OrderTotalCell from "../components/OrderTotalCell";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 
 // 🌟 Status tabs config with color theme
@@ -515,9 +516,11 @@ export function OrdersListPage({ role = "project-manager" }: { role?: UserRole }
                             {/* Total, Completed Date, Created By, Status, Actions (RowSpan) */}
                             {isFirstRow && (
                               <>
-                                <td rowSpan={projectsCount} style={{ fontWeight: 700 }} className="align-middle whitespace-nowrap">
-                                  ₹{(order.final_amount || 0).toLocaleString("en-IN")}
-                                </td>
+                                <OrderTotalCell
+                                  amount={order.final_amount}
+                                  paymentStatus={order.payment_status}
+                                  rowSpan={projectsCount}
+                                />
                                 {/* ✅ COMPLETED DATE (completion_date) */}
                                 <td rowSpan={projectsCount} className="align-middle whitespace-nowrap" style={{ color: "#64748b", fontSize: "0.775rem" }}>
                                   <div className="flex flex-col items-start">

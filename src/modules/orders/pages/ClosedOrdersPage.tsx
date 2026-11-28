@@ -13,21 +13,9 @@ import { useProjectManagerStore } from "@/store/projectManagerStore";
 import { CATEGORY_IDS } from "@/constants/categories";
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
+import OrderTotalCell from "../components/OrderTotalCell";
 import { formatDateStyle } from "@/lib/formatDate";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
-
-function getPaymentBadgeClass(status?: string) {
-  switch (status?.toLowerCase()) {
-    case "paid":
-      return "bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold px-2 py-0.5 rounded text-[10px] uppercase tracking-wider inline-block";
-    case "partial":
-      return "bg-amber-50 text-amber-700 border border-amber-200 font-bold px-2 py-0.5 rounded text-[10px] uppercase tracking-wider inline-block";
-    case "pending":
-      return "bg-rose-50 text-rose-700 border border-rose-200 font-bold px-2 py-0.5 rounded text-[10px] uppercase tracking-wider inline-block";
-    default:
-      return "bg-slate-50 text-slate-600 border border-slate-200 font-bold px-2 py-0.5 rounded text-[10px] uppercase tracking-wider inline-block";
-  }
-}
 
 // 🌟 Delay status badge based on completion_date & completed_date
 function getDelayStatusBadge(completionDateStr?: string | null, completedDateStr?: string | null) {
@@ -245,16 +233,15 @@ export function ClosedOrdersPage({ role = "project-manager" }: { role?: UserRole
                 <th>PRODUCT</th>
                 <th style={{ width: "110px" }}>COMMIT DATE</th>
                 <th style={{ width: "120px" }}>COMPLETION DATE</th>
-                <th style={{ width: "120px" }}>FINAL AMOUNT</th>
-                <th style={{ width: "100px", textAlign: "center" }}>PAYMENT</th>
+                <th style={{ width: "120px" }}>TOTAL</th>
                 <th style={{ width: "60px", textAlign: "center" }}>ACTIONS</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={8} className="text-center py-10 font-semibold text-slate-500">Loading closed orders...</td></tr>
+                <tr><td colSpan={7} className="text-center py-10 font-semibold text-slate-500">Loading closed orders...</td></tr>
               ) : orders.length === 0 ? (
-                <tr><td colSpan={8} className="text-center py-10 font-semibold text-slate-500">No delivered orders found in history.</td></tr>
+                <tr><td colSpan={7} className="text-center py-10 font-semibold text-slate-500">No delivered orders found in history.</td></tr>
               ) : (
                 orders.map((order) => {
                   const projectsList = order.projects && order.projects.length > 0 ? order.projects : [null];
@@ -324,12 +311,11 @@ export function ClosedOrdersPage({ role = "project-manager" }: { role?: UserRole
                                     {getDelayStatusBadge(order.completion_date, order.completed_date || order.completed_on)}
                                   </div>
                                 </td>
-                                <td rowSpan={projectsCount} className="font-extrabold text-slate-900 align-middle">₹{(order.final_amount || 0).toLocaleString("en-IN")}</td>
-                                <td rowSpan={projectsCount} style={{ textAlign: "center" }} className="align-middle">
-                                  <span className={getPaymentBadgeClass(order.payment_status)}>
-                                    {order.payment_status || "Pending"}
-                                  </span>
-                                </td>
+                                <OrderTotalCell
+                                  amount={order.final_amount}
+                                  paymentStatus={order.payment_status}
+                                  rowSpan={projectsCount}
+                                />
                                 <td rowSpan={projectsCount} className="text-center align-middle">
                                   <div className={styles.actionGroup}>
                                     <button

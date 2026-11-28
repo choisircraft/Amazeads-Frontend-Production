@@ -8,6 +8,7 @@ import { CATEGORY_IDS } from "@/constants/categories";
 import Pagination from "@/components/ui/Pagination";
 import ViewOrderModal from "../components/ViewOrderModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
+import OrderTotalCell from "@/modules/orders/components/OrderTotalCell";
 import { deleteAdminOrders } from "../services/order.service";
 import styles from "../components/OrderListComponents.module.css";
 import { formatDateStyle } from "@/lib/formatDate";
@@ -219,7 +220,7 @@ export default function CancelledOrdersPage({ role = "sales" }: CancelledOrdersP
                 <th style={{ width: "45px", textAlign: "center" }}>QTY</th>
                 {role === "sales" && <th style={{ width: "95px" }}>COMMIT DATE</th>}
                 <th style={{ width: "100px" }}>COMPLETION DATE</th>
-                <th style={{ width: "100px" }}>FINAL AMT</th>
+                <th style={{ width: "100px" }}>{role === "sales" ? "FINAL AMT" : "TOTAL"}</th>
                 <th style={{ width: "110px" }}>CREATED BY</th>
                 <th style={{ width: "90px", textAlign: "center" }}>ORDER STATUS</th>
                 <th style={{ width: role === "admin" ? "80px" : "70px", textAlign: "center" }}>ACTION</th>
@@ -321,9 +322,17 @@ export default function CancelledOrdersPage({ role = "sales" }: CancelledOrdersP
                                 <td rowSpan={projectsCount} className="align-middle whitespace-nowrap text-xs text-slate-600">
                                   {formatDateStyle(order.completion_date || "")}
                                 </td>
-                                <td rowSpan={projectsCount} className="align-middle whitespace-nowrap font-bold text-slate-800">
-                                  ₹{(order.final_amount || 0).toLocaleString("en-IN")}
-                                </td>
+                                {role === "sales" ? (
+                                  <td rowSpan={projectsCount} className="align-middle whitespace-nowrap font-bold text-slate-800">
+                                    ₹{(order.final_amount || 0).toLocaleString("en-IN")}
+                                  </td>
+                                ) : (
+                                  <OrderTotalCell
+                                    amount={order.final_amount}
+                                    paymentStatus={order.payment_status}
+                                    rowSpan={projectsCount}
+                                  />
+                                )}
                                 <td rowSpan={projectsCount} style={{ fontWeight: 700 }} className="align-middle capitalize whitespace-nowrap text-xs text-slate-700">
                                   {order.created_by_name || order.created_by || "—"}
                                 </td>

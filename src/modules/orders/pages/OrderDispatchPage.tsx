@@ -13,6 +13,7 @@ import { CATEGORY_IDS } from "@/constants/categories";
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import ProjectProgressCell from "@/modules/projects/components/ProjectProgressCell";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
+import OrderTotalCell from "../components/OrderTotalCell";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 
 function getStatusBadgeStyle(status: string): React.CSSProperties {
@@ -313,9 +314,11 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
 
                             {isFirstRow && (
                               <>
-                                <td rowSpan={projectsCount} style={{ fontWeight: 700 }} className="align-middle whitespace-nowrap">
-                                  ₹{(order.final_amount || 0).toLocaleString("en-IN")}
-                                </td>
+                                <OrderTotalCell
+                                  amount={order.final_amount}
+                                  paymentStatus={order.payment_status}
+                                  rowSpan={projectsCount}
+                                />
                                 <td rowSpan={projectsCount} className="align-middle whitespace-nowrap" style={{ color: "#64748b", fontSize: "0.775rem" }}>
                                   <div className="flex flex-col items-start">
                                     <span>{order.completion_date ? order.completion_date.split("T")[0] : "—"}</span>
