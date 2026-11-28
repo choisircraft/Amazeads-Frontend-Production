@@ -150,8 +150,19 @@ function getDelayStatusBadge(completionDateStr?: string | null, completedDateStr
   const diffDays = Math.round((todayTime - compTime) / (1000 * 60 * 60 * 24));
 
   if (diffDays < 0) {
-    // completion_date is in the future (> current date): show nothing
-    return null;
+    const daysLeft = Math.abs(diffDays);
+    if (daysLeft === 1) {
+      return (
+        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap shadow-3xs">
+          1 day left
+        </span>
+      );
+    }
+    return (
+      <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shadow-3xs">
+        {daysLeft} days left
+      </span>
+    );
   }
 
   if (diffDays === 0) {
@@ -422,7 +433,10 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
           undefined,
           undefined,
           role,
-          activeCategoryId
+          activeCategoryId,
+          undefined,
+          undefined,
+          { completion_date_asc: true }
         );
       } else if (customViewType === "new_orders") {
         data = await getPMNewOrders(
