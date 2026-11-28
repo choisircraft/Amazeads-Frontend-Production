@@ -932,17 +932,12 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
   const getStatusPath = (statusName: string): string | null => {
     const prefix = role === "admin" ? "/admin" : role === "manager" ? "/manager" : "/project-manager";
     if (statusName === "New Orders") {
-      return `${prefix}/new-orders`;
+      return `${prefix}/new-orders?from=overview`;
     }
-    if (statusName === "In Progress" || statusName === "Packed" || statusName === "In Transit" || statusName === "Delivered") {
-      if (role === "project-manager") {
-        if (statusName === "In Progress") return "/project-manager/orders";
-        if (statusName === "Packed") return "/project-manager/packed-orders";
-        if (statusName === "In Transit") return "/project-manager/in-transist";
-        if (statusName === "Delivered") return "/project-manager/delivered";
-      }
-      return `${prefix}/orders`;
-    }
+    if (statusName === "In Progress") return `${prefix}/orders?status=In+Progress&from=overview`;
+    if (statusName === "Packed") return `${prefix}/orders?status=Packed&from=overview`;
+    if (statusName === "In Transit") return `${prefix}/orders?status=In+Transist&from=overview`;
+    if (statusName === "Delivered") return `${prefix}/orders?status=Delivered&from=overview`;
     return null;
   };
 
@@ -974,12 +969,7 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
       name: "New Orders",
       value: orderStats?.new_orders ?? 0,
       color: "#3b82f6",
-      onClick: () => {
-        setCustomViewType("new_orders");
-        setSelectedEssentialOrderStatus("Confirmed");
-        setSelectedCustomLabel("New Orders");
-        setCustomCurrentPage(1);
-      }
+      path: getStatusPath("New Orders") ?? undefined,
     },
     {
       name: "Approval",
@@ -995,56 +985,26 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
       name: "In Progress",
       value: orderStats?.in_progress ?? 0,
       color: "#fbbf24",
-      onClick: () => {
-        setCustomViewType("order_status");
-        setSelectedEssentialOrderStatus("In Progress");
-        setSelectedCustomLabel("In Progress Orders");
-        setCustomCurrentPage(1);
-      }
+      path: getStatusPath("In Progress") ?? undefined,
     },
     {
       name: "Packed",
       value: orderStats?.packed ?? 0,
       color: "#06b6d4",
-      onClick: () => {
-        setCustomViewType("order_status");
-        setSelectedEssentialOrderStatus("Packed");
-        setSelectedCustomLabel("Packed Orders");
-        setCustomCurrentPage(1);
-      }
+      path: getStatusPath("Packed") ?? undefined,
     },
     {
       name: "In Transit",
       value: orderStats?.in_transit ?? 0,
       color: "#38bdf8",
-      onClick: () => {
-        setCustomViewType("order_status");
-        setSelectedEssentialOrderStatus("In Transit");
-        setSelectedCustomLabel("In Transit Orders");
-        setCustomCurrentPage(1);
-      }
+      path: getStatusPath("In Transit") ?? undefined,
     },
     {
       name: "Delivered",
       value: orderStats?.delivered ?? 0,
       color: "#10b981",
-      onClick: () => {
-        setCustomViewType("order_status");
-        setSelectedEssentialOrderStatus("Delivered");
-        setSelectedCustomLabel("Delivered Orders");
-        setCustomCurrentPage(1);
-      }
+      path: getStatusPath("Delivered") ?? undefined,
     },
-    {
-      name: "To Close",
-      value: orderStats?.orders_to_close ?? orderStats?.order_to_close ?? 0,
-      color: "#f43f5e",
-      onClick: () => {
-        setCustomViewType("to_close");
-        setSelectedCustomLabel("To Close");
-        setCustomCurrentPage(1);
-      }
-    }
   ];
 
   // Payment donut status

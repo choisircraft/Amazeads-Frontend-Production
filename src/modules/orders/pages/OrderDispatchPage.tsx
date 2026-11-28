@@ -225,6 +225,7 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
           label="Completion Date"
           value={completionDateFilter}
           onChange={handleCompletionDateFilter}
+          allowClear={false}
           badgeClassName="inline-flex items-center gap-1 bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide whitespace-nowrap"
         />
       </div>

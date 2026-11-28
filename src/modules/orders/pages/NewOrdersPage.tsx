@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Eye, Plus, Search, X } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Eye, Plus, Search, X, ArrowLeft } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
 import { useProjectManagerStore } from "@/store/projectManagerStore";
 import { CATEGORY_IDS } from "@/constants/categories";
@@ -82,9 +84,11 @@ function getDelayStatusBadge(completionDateStr?: string | null, completedDateStr
   );
 }
 
-export function NewOrdersPage({ role = "project-manager" }: { role?: UserRole }) {
+function NewOrdersContent({ role = "project-manager" }: { role?: UserRole }) {
   const { selectedCategory } = useProjectManagerStore();
   const activeCategoryId = selectedCategory?.id || CATEGORY_IDS.CRYSTAL_WALL_ART;
+  const searchParams = useSearchParams();
+  const fromOverview = searchParams.get("from") === "overview";
 
   const [orders, setOrders] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -153,8 +157,21 @@ export function NewOrdersPage({ role = "project-manager" }: { role?: UserRole })
   return (
     <div className={styles.container}>
       <div className={styles.headerRow}>
-        <h1 className={styles.title}>New Incoming Orders</h1>
-        <p className={styles.subtitle}>Review new orders and assign custom production order numbers.</p>
+        <div className="flex items-center gap-3">
+          {fromOverview && (
+            <Link
+              href={`/${role}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all shadow-3xs cursor-pointer shrink-0"
+              title="Return to Overview"
+            >
+              <ArrowLeft size={14} /> Back to Overview
+            </Link>
+          )}
+          <div>
+            <h1 className={styles.title}>New Incoming Orders</h1>
+            <p className={styles.subtitle}>Review new orders and assign custom production order numbers.</p>
+          </div>
+        </div>
       </div>
 
       {/* 🌟 Search Input Bar */}
@@ -317,6 +334,14 @@ export function NewOrdersPage({ role = "project-manager" }: { role?: UserRole })
       {/* 🌟 2. View Details Modal */}
       <ViewOrderModal isOpen={isViewOpen} orderId={selectedOrderId} role={role} onClose={() => setIsViewOpen(false)} />
     </div>
+  );
+}
+
+export function NewOrdersPage({ role = "project-manager" }: { role?: UserRole }) {
+  return (
+    <React.Suspense fallback={<div className="p-8 text-center text-xs text-slate-500 font-semibold">Loading new orders...</div>}>
+      <NewOrdersContent role={role} />
+    </React.Suspense>
   );
 }
 

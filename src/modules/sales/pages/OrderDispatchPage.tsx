@@ -154,6 +154,7 @@ export default function OrderDispatchPage() {
                             label="Completion Date"
                             value={completionDateFilter}
                             onChange={handleCompletionDateFilter}
+                            allowClear={false}
                             triggerClassName="inline-flex items-center gap-2 h-10 px-3 border border-slate-200 rounded-lg text-sm font-semibold bg-slate-50 text-slate-800 hover:bg-white hover:border-slate-300 cursor-pointer select-none"
                         />
                     </div>

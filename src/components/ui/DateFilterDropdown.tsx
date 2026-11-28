@@ -253,9 +253,10 @@ export default function DateFilterDropdown({
               <input
                 type="date"
                 value={value.date}
-                onChange={(e) =>
-                  onChange({ date: e.target.value, from: "", to: "" })
-                }
+                onChange={(e) => {
+                  if (!allowClear && !e.target.value) return;
+                  onChange({ date: e.target.value, from: "", to: "" });
+                }}
                 className="w-full h-9 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500 focus:bg-white cursor-pointer"
               />
             </div>
@@ -271,6 +272,7 @@ export default function DateFilterDropdown({
                   max={value.to || undefined}
                   onChange={(e) => {
                     const nextFrom = e.target.value;
+                    if (!allowClear && !nextFrom && !value.to) return;
                     onChange({
                       date: "",
                       from: nextFrom,
@@ -290,6 +292,7 @@ export default function DateFilterDropdown({
                   min={value.from || undefined}
                   onChange={(e) => {
                     const nextTo = e.target.value;
+                    if (!allowClear && !value.from && !nextTo) return;
                     onChange({
                       date: "",
                       from: value.from && nextTo && value.from > nextTo ? nextTo : value.from,

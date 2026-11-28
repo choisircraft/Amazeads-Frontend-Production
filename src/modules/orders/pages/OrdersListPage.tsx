@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Eye, ShoppingBag, Activity, Package, Truck, CheckCircle2, X, FileDown, Loader2, Search, Edit2 } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Eye, ShoppingBag, Activity, Package, Truck, CheckCircle2, X, FileDown, Loader2, Search, Edit2, ArrowLeft } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
 import DateFilterDropdown, {
   DateFilterValue,
@@ -122,9 +124,23 @@ function getDelayStatusBadge(completionDateStr?: string | null, completedDateStr
   );
 }
 
-export function OrdersListPage({ role = "project-manager" }: { role?: UserRole }) {
+function normalizeOrderTabParam(raw?: string | null): string {
+  const s = (raw || "").toLowerCase().trim();
+  if (s === "in progress" || s === "in_progress") return "In Progress";
+  if (s === "packed") return "Packed";
+  if (s === "in transit" || s === "in transist" || s === "in_transit") return "In Transist";
+  if (s === "delivered") return "Delivered";
+  return "Ongoing";
+}
+
+function OrdersListContent({ role = "project-manager" }: { role?: UserRole }) {
   const { selectedCategory } = useProjectManagerStore();
   const activeCategoryId = selectedCategory?.id || CATEGORY_IDS.CRYSTAL_WALL_ART;
+  const searchParams = useSearchParams();
+  const fromOverview = searchParams.get("from") === "overview";
+  const initialStatusTab = normalizeOrderTabParam(
+    searchParams.get("status") || searchParams.get("order_status") || searchParams.get("tab")
+  );
 
   const [orders, setOrders] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -145,7 +161,18 @@ export function OrdersListPage({ role = "project-manager" }: { role?: UserRole }
   }, [search]);
 
   // 🌟 Filters
-  const [activeTab, setActiveTab] = useState("Ongoing");
+  const [activeTab, setActiveTab] = useState(initialStatusTab);
+
+  useEffect(() => {
+    const nextTab = normalizeOrderTabParam(
+      searchParams.get("status") || searchParams.get("order_status") || searchParams.get("tab")
+    );
+    if (nextTab !== activeTab && (searchParams.get("status") || searchParams.get("order_status") || searchParams.get("tab"))) {
+      setActiveTab(nextTab);
+      setCurrentPage(1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
   const [commitDateFilter, setCommitDateFilter] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
   const [completionDateFilter, setCompletionDateFilter] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
 
@@ -233,9 +260,20 @@ export function OrdersListPage({ role = "project-manager" }: { role?: UserRole }
       {/* 🌟 Row 1: Title left, Tab Slider right */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", marginBottom: "10px" }}>
         {/* Title */}
-        <div>
-          <h1 className={styles.title}>All Production Orders</h1>
-          <p className={styles.subtitle}>Full historical audit list of active and locked production orders.</p>
+        <div className="flex items-center gap-3">
+          {fromOverview && (
+            <Link
+              href={`/${role}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all shadow-3xs cursor-pointer shrink-0"
+              title="Return to Overview"
+            >
+              <ArrowLeft size={14} /> Back to Overview
+            </Link>
+          )}
+          <div>
+            <h1 className={styles.title}>All Production Orders</h1>
+            <p className={styles.subtitle}>Full historical audit list of active and locked production orders.</p>
+          </div>
         </div>
 
         {/* Status Tabs — right side only */}
@@ -647,6 +685,14 @@ export function OrdersListPage({ role = "project-manager" }: { role?: UserRole }
         }}
       />
     </div>
+  );
+}
+
+export function OrdersListPage({ role = "project-manager" }: { role?: UserRole }) {
+  return (
+    <React.Suspense fallback={<div className="p-8 text-center text-xs text-slate-500 font-semibold">Loading orders...</div>}>
+      <OrdersListContent role={role} />
+    </React.Suspense>
   );
 }
 
