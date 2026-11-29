@@ -14,6 +14,7 @@ import { CATEGORY_IDS } from "@/constants/categories";
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
 import OrderTotalCell from "../components/OrderTotalCell";
+import SalesStaffFilter from "../components/SalesStaffFilter";
 import { formatDateStyle } from "@/lib/formatDate";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 
@@ -102,6 +103,7 @@ export function ClosedOrdersPage({ role = "project-manager" }: { role?: UserRole
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [commitDateFilter, setCommitDateFilter] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
   const [completionDateFilter, setCompletionDateFilter] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
+  const [selectedStaffId, setSelectedStaffId] = useState<string>("");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -118,10 +120,13 @@ export function ClosedOrdersPage({ role = "project-manager" }: { role?: UserRole
   const fetchOrders = async () => {
     setIsLoading(true);
     try {
-      const extraDateParams = {
+      const extraParams: Record<string, any> = {
         ...buildDateRangeParams(commitDateFilter, "commit_date", "commit_from_date", "commit_to_date"),
         ...buildDateRangeParams(completionDateFilter, "completion_date", "completion_from_date", "completion_to_date"),
       };
+      if (selectedStaffId) {
+        extraParams.created_by = Number(selectedStaffId);
+      }
       const data = await getPMOrders(
         currentPage,
         5,
@@ -132,7 +137,7 @@ export function ClosedOrdersPage({ role = "project-manager" }: { role?: UserRole
         activeCategoryId,
         undefined,
         debouncedSearch.trim() || undefined,
-        extraDateParams
+        extraParams
       );
       setOrders(data.items || []);
       setTotalPages(data.pagination?.total_pages || 1);
@@ -146,7 +151,7 @@ export function ClosedOrdersPage({ role = "project-manager" }: { role?: UserRole
 
   useEffect(() => {
     fetchOrders();
-  }, [currentPage, selectedCategory, debouncedSearch, commitDateFilter, completionDateFilter, role]);
+  }, [currentPage, selectedCategory, debouncedSearch, commitDateFilter, completionDateFilter, selectedStaffId, role]);
 
   const totalRevenue = orders.reduce((sum, o) => sum + (o.final_amount || 0), 0);
 
@@ -216,6 +221,15 @@ export function ClosedOrdersPage({ role = "project-manager" }: { role?: UserRole
             onChange={(val) => { setCompletionDateFilter(val); setCurrentPage(1); }}
             badgeClassName="inline-flex items-center gap-1 bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide whitespace-nowrap"
           />
+
+          <SalesStaffFilter
+            role={role}
+            value={selectedStaffId}
+            onChange={(staffId) => {
+              setSelectedStaffId(staffId);
+              setCurrentPage(1);
+            }}
+          />
         </div>
         <span className="text-xs font-semibold text-slate-500 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
           Total {totalCount} closed orders
@@ -234,14 +248,15 @@ export function ClosedOrdersPage({ role = "project-manager" }: { role?: UserRole
                 <th style={{ width: "110px" }}>COMMIT DATE</th>
                 <th style={{ width: "120px" }}>COMPLETION DATE</th>
                 <th style={{ width: "120px" }}>TOTAL</th>
+                <th style={{ width: "110px" }}>CREATED BY</th>
                 <th style={{ width: "60px", textAlign: "center" }}>ACTIONS</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={7} className="text-center py-10 font-semibold text-slate-500">Loading closed orders...</td></tr>
+                <tr><td colSpan={8} className="text-center py-10 font-semibold text-slate-500">Loading closed orders...</td></tr>
               ) : orders.length === 0 ? (
-                <tr><td colSpan={7} className="text-center py-10 font-semibold text-slate-500">No delivered orders found in history.</td></tr>
+                <tr><td colSpan={8} className="text-center py-10 font-semibold text-slate-500">No delivered orders found in history.</td></tr>
               ) : (
                 orders.map((order) => {
                   const projectsList = order.projects && order.projects.length > 0 ? order.projects : [null];
@@ -316,6 +331,9 @@ export function ClosedOrdersPage({ role = "project-manager" }: { role?: UserRole
                                   paymentStatus={order.payment_status}
                                   rowSpan={projectsCount}
                                 />
+                                <td rowSpan={projectsCount} style={{ fontWeight: 700 }} className="align-middle capitalize">
+                                  {order.created_by_name || "—"}
+                                </td>
                                 <td rowSpan={projectsCount} className="text-center align-middle">
                                   <div className={styles.actionGroup}>
                                     <button

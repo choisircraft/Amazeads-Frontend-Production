@@ -11,6 +11,7 @@ import SalesProjectDetailsModal from "@/modules/sales/components/SalesProjectDet
 import AssignPrintingTaskModal from "@/modules/project-manager/components/AssignPrintingTaskModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
 import PMUpdateDatesModal from "@/modules/project-manager/components/PMUpdateDatesModal";
+import SalesStaffFilter from "@/modules/orders/components/SalesStaffFilter";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { formatDateStyle } from "@/lib/formatDate";
 import { PriorityBadge, sortByCompletionDate } from "@/modules/project-manager/utils/completionPriority";
@@ -46,6 +47,7 @@ export function ProductForPrintPage({ role = "project-manager" }: { role?: UserR
   });
   const [taskFilter, setTaskFilter] = useState<boolean | undefined>(false);
   const [isUptoDate, setIsUptoDate] = useState<boolean>(false);
+  const [selectedStaffId, setSelectedStaffId] = useState<string>("");
 
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
@@ -146,7 +148,8 @@ export function ProductForPrintPage({ role = "project-manager" }: { role?: UserR
         activeCategoryId,
         isUptoDate ? targetDate : isRange ? printingDate.to || undefined : undefined,
         debouncedSearch.trim() || undefined,
-        isRange ? printingDate.from || undefined : undefined
+        isRange ? printingDate.from || undefined : undefined,
+        selectedStaffId ? Number(selectedStaffId) : undefined
       );
       const items = data.items || [];
 
@@ -162,7 +165,7 @@ export function ProductForPrintPage({ role = "project-manager" }: { role?: UserR
 
   useEffect(() => {
     fetchPrintProjects();
-  }, [currentPage, printingDate, taskFilter, selectedCategory, isUptoDate, debouncedSearch, role]);
+  }, [currentPage, printingDate, taskFilter, selectedCategory, isUptoDate, debouncedSearch, selectedStaffId, role]);
 
   const handleResetFilters = () => {
     setSearch("");
@@ -170,6 +173,7 @@ export function ProductForPrintPage({ role = "project-manager" }: { role?: UserR
     setPrintingDate({ date: getTodayDateStr(), from: "", to: "" });
     setTaskFilter(false);
     setIsUptoDate(false);
+    setSelectedStaffId("");
     setCurrentPage(1);
   };
 
@@ -253,6 +257,15 @@ export function ProductForPrintPage({ role = "project-manager" }: { role?: UserR
             />
             <span>Upto Date</span>
           </label>
+
+          <SalesStaffFilter
+            role={role}
+            value={selectedStaffId}
+            onChange={(staffId) => {
+              setSelectedStaffId(staffId);
+              setCurrentPage(1);
+            }}
+          />
 
           <button
             onClick={handleResetFilters}

@@ -6,6 +6,7 @@ import Pagination from "@/components/ui/Pagination";
 import { getCourierOrders, getDeliveryTypes } from "@/modules/project-manager/services/courierTracking.service";
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
+import SalesStaffFilter from "../components/SalesStaffFilter";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { useProjectManagerStore } from "@/store/projectManagerStore";
 import { useSalesStore } from "@/store/salesStore";
@@ -91,6 +92,7 @@ export function DeliveredOrdersPage({ role = "project-manager" }: { role?: UserR
   const [orders, setOrders] = useState<any[]>([]);
   const [deliveryTypes, setDeliveryTypes] = useState<any[]>([]);
   const [deliveryTypeFilter, setDeliveryTypeFilter] = useState("");
+  const [selectedStaffId, setSelectedStaffId] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -122,6 +124,7 @@ export function DeliveredOrdersPage({ role = "project-manager" }: { role?: UserR
       const filters: any = { category_id: activeCategoryId };
       if (debouncedSearch.trim()) filters.search = debouncedSearch.trim();
       if (deliveryTypeFilter) filters.delivery_type_id = Number(deliveryTypeFilter);
+      if (selectedStaffId) filters.created_by = Number(selectedStaffId);
 
       const data = await getCourierOrders(currentPage, 5, "Delivered", filters, role);
       setOrders(data.items || []);
@@ -136,12 +139,13 @@ export function DeliveredOrdersPage({ role = "project-manager" }: { role?: UserR
 
   useEffect(() => {
     fetchOrders();
-  }, [currentPage, activeCategoryId, role, debouncedSearch, deliveryTypeFilter]);
+  }, [currentPage, activeCategoryId, role, debouncedSearch, deliveryTypeFilter, selectedStaffId]);
 
   const handleResetFilters = () => {
     setSearch("");
     setDebouncedSearch("");
     setDeliveryTypeFilter("");
+    setSelectedStaffId("");
     setCurrentPage(1);
   };
 
@@ -224,6 +228,17 @@ export function DeliveredOrdersPage({ role = "project-manager" }: { role?: UserR
               </option>
             ))}
           </select>
+
+          {role !== "sales" && (
+            <SalesStaffFilter
+              role={role}
+              value={selectedStaffId}
+              onChange={(staffId) => {
+                setSelectedStaffId(staffId);
+                setCurrentPage(1);
+              }}
+            />
+          )}
         </div>
 
         <button

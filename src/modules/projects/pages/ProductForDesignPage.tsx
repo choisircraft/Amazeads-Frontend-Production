@@ -11,6 +11,7 @@ import SalesProjectDetailsModal from "@/modules/sales/components/SalesProjectDet
 import AssignTaskModal from "@/modules/project-manager/components/AssignTaskModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
 import PMUpdateDatesModal from "@/modules/project-manager/components/PMUpdateDatesModal";
+import SalesStaffFilter from "@/modules/orders/components/SalesStaffFilter";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { formatDateStyle } from "@/lib/formatDate";
 import { PriorityBadge, sortByCompletionDate } from "@/modules/project-manager/utils/completionPriority";
@@ -45,6 +46,7 @@ export function ProductForDesignPage({ role = "project-manager" }: { role?: User
   });
   const [taskFilter, setTaskFilter] = useState<boolean | undefined>(false);
   const [isUptoDate, setIsUptoDate] = useState<boolean>(false);
+  const [selectedStaffId, setSelectedStaffId] = useState<string>("");
 
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
@@ -137,7 +139,8 @@ export function ProductForDesignPage({ role = "project-manager" }: { role?: User
         activeCategoryId,
         isUptoDate ? targetDate : isRange ? designDate.to || undefined : undefined,
         debouncedSearch.trim() || undefined,
-        isRange ? designDate.from || undefined : undefined
+        isRange ? designDate.from || undefined : undefined,
+        selectedStaffId ? Number(selectedStaffId) : undefined
       );
       const items = data.items || [];
 
@@ -153,7 +156,7 @@ export function ProductForDesignPage({ role = "project-manager" }: { role?: User
 
   useEffect(() => {
     fetchDesignProjects();
-  }, [currentPage, designDate, taskFilter, selectedCategory, isUptoDate, debouncedSearch, role]);
+  }, [currentPage, designDate, taskFilter, selectedCategory, isUptoDate, debouncedSearch, selectedStaffId, role]);
 
   const handleResetFilters = () => {
     setSearch("");
@@ -161,6 +164,7 @@ export function ProductForDesignPage({ role = "project-manager" }: { role?: User
     setDesignDate({ date: getTodayDateStr(), from: "", to: "" });
     setTaskFilter(false);
     setIsUptoDate(false);
+    setSelectedStaffId("");
     setCurrentPage(1);
   };
 
@@ -244,6 +248,15 @@ export function ProductForDesignPage({ role = "project-manager" }: { role?: User
             />
             <span>Upto Date</span>
           </label>
+
+          <SalesStaffFilter
+            role={role}
+            value={selectedStaffId}
+            onChange={(staffId) => {
+              setSelectedStaffId(staffId);
+              setCurrentPage(1);
+            }}
+          />
 
           <button
             onClick={handleResetFilters}

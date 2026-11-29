@@ -10,6 +10,7 @@ import SalesProjectDetailsModal from "@/modules/sales/components/SalesProjectDet
 import AssignProductionTaskModal from "@/modules/project-manager/components/AssignProductionTaskModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
 import ProjectProgressCell from "../components/ProjectProgressCell";
+import SalesStaffFilter from "@/modules/orders/components/SalesStaffFilter";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { formatDateStyle } from "@/lib/formatDate";
 import { PriorityBadge, sortByCompletionDate } from "@/modules/project-manager/utils/completionPriority";
@@ -37,6 +38,7 @@ export function ProductForProductionPage({ role = "project-manager" }: { role?: 
   }, [search]);
 
   const [taskFilter, setTaskFilter] = useState<boolean | undefined>(false);
+  const [selectedStaffId, setSelectedStaffId] = useState<string>("");
 
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
@@ -109,7 +111,8 @@ export function ProductForProductionPage({ role = "project-manager" }: { role?: 
         taskFilter,
         role,
         activeCategoryId,
-        debouncedSearch.trim() || undefined
+        debouncedSearch.trim() || undefined,
+        selectedStaffId ? Number(selectedStaffId) : undefined
       );
       const items = data.items || [];
 
@@ -125,12 +128,13 @@ export function ProductForProductionPage({ role = "project-manager" }: { role?: 
 
   useEffect(() => {
     fetchProductionProjects();
-  }, [currentPage, taskFilter, selectedCategory, debouncedSearch, role]);
+  }, [currentPage, taskFilter, selectedCategory, debouncedSearch, selectedStaffId, role]);
 
   const handleResetFilters = () => {
     setSearch("");
     setDebouncedSearch("");
     setTaskFilter(false);
+    setSelectedStaffId("");
     setCurrentPage(1);
   };
 
@@ -185,6 +189,15 @@ export function ProductForProductionPage({ role = "project-manager" }: { role?: 
               All Items
             </button>
           </div>
+
+          <SalesStaffFilter
+            role={role}
+            value={selectedStaffId}
+            onChange={(staffId) => {
+              setSelectedStaffId(staffId);
+              setCurrentPage(1);
+            }}
+          />
 
           <button
             onClick={handleResetFilters}

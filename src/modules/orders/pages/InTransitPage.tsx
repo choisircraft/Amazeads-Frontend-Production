@@ -17,6 +17,7 @@ import { getInTransitOrders, getDeliveryTypes } from "@/modules/project-manager/
 import MarkDeliveredModal from "@/modules/project-manager/components/MarkDeliveredModal";
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
+import SalesStaffFilter from "../components/SalesStaffFilter";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { useProjectManagerStore } from "@/store/projectManagerStore";
 import { useSalesStore } from "@/store/salesStore";
@@ -40,6 +41,7 @@ export function InTransitPage({ role = "project-manager" }: { role?: UserRole })
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [deliveryTypeFilter, setDeliveryTypeFilter] = useState("");
+  const [selectedStaffId, setSelectedStaffId] = useState("");
 
   // Timeline & View Order Details Modal State
   const [selectedTimelineProjectId, setSelectedTimelineProjectId] = useState<number | null>(null);
@@ -68,6 +70,7 @@ export function InTransitPage({ role = "project-manager" }: { role?: UserRole })
       const filters: any = {};
       if (debouncedSearch.trim()) filters.search = debouncedSearch.trim();
       if (deliveryTypeFilter) filters.delivery_type_id = Number(deliveryTypeFilter);
+      if (selectedStaffId) filters.created_by = Number(selectedStaffId);
 
       const data = await getInTransitOrders(currentPage, 5, { ...filters, category_id: activeCategoryId }, role);
       setOrders(data.items || []);
@@ -82,12 +85,13 @@ export function InTransitPage({ role = "project-manager" }: { role?: UserRole })
 
   useEffect(() => {
     fetchOrders();
-  }, [currentPage, deliveryTypeFilter, activeCategoryId, debouncedSearch]);
+  }, [currentPage, deliveryTypeFilter, activeCategoryId, debouncedSearch, selectedStaffId]);
 
   const handleResetFilters = () => {
     setSearch("");
     setDebouncedSearch("");
     setDeliveryTypeFilter("");
+    setSelectedStaffId("");
     setCurrentPage(1);
   };
 
@@ -253,6 +257,17 @@ export function InTransitPage({ role = "project-manager" }: { role?: UserRole })
               <option key={dt.id} value={dt.id}>{dt.name}</option>
             ))}
           </select>
+
+          {role !== "sales" && (
+            <SalesStaffFilter
+              role={role}
+              value={selectedStaffId}
+              onChange={(staffId) => {
+                setSelectedStaffId(staffId);
+                setCurrentPage(1);
+              }}
+            />
+          )}
         </div>
 
         <button

@@ -18,6 +18,7 @@ import PMEditCompletionDateModal from "@/modules/project-manager/components/PMEd
 import ProductionOrderPdfPreviewModal from "@/modules/project-manager/components/ProductionOrderPdfPreviewModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
 import OrderTotalCell from "../components/OrderTotalCell";
+import SalesStaffFilter from "../components/SalesStaffFilter";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 
 // 🌟 Status tabs config with color theme
@@ -175,6 +176,7 @@ function OrdersListContent({ role = "project-manager" }: { role?: UserRole }) {
   }, [searchParams]);
   const [commitDateFilter, setCommitDateFilter] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
   const [completionDateFilter, setCompletionDateFilter] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
+  const [selectedStaffId, setSelectedStaffId] = useState<string>("");
 
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [isViewOpen, setIsViewOpen] = useState(false);
@@ -210,11 +212,14 @@ function OrdersListContent({ role = "project-manager" }: { role?: UserRole }) {
     setIsLoading(true);
     try {
       fetchKpis();
-      const extraParams = {
+      const extraParams: Record<string, any> = {
         completion_date_asc: true,
         ...buildDateRangeParams(commitDateFilter, "commit_date", "commit_from_date", "commit_to_date"),
         ...buildDateRangeParams(completionDateFilter, "completion_date", "completion_from_date", "completion_to_date"),
       };
+      if (selectedStaffId) {
+        extraParams.created_by = Number(selectedStaffId);
+      }
       const data = await getPMOrders(
         currentPage,
         5,
@@ -249,7 +254,7 @@ function OrdersListContent({ role = "project-manager" }: { role?: UserRole }) {
 
   useEffect(() => {
     fetchAllOrders();
-  }, [currentPage, activeTab, commitDateFilter, completionDateFilter, selectedCategory, debouncedSearch]);
+  }, [currentPage, activeTab, commitDateFilter, completionDateFilter, selectedCategory, debouncedSearch, selectedStaffId]);
 
   const handleTabChange = (tab: string) => { setActiveTab(tab); setCurrentPage(1); };
   const handleCommitDateFilter = (val: DateFilterValue) => { setCommitDateFilter(val); setCurrentPage(1); };
@@ -486,6 +491,19 @@ function OrdersListContent({ role = "project-manager" }: { role?: UserRole }) {
           value={completionDateFilter}
           onChange={handleCompletionDateFilter}
           badgeClassName="inline-flex items-center gap-1 bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide whitespace-nowrap"
+        />
+
+        {/* Divider */}
+        <div className="w-px h-4 bg-slate-200" />
+
+        {/* Sales Staff (created_by) Filter */}
+        <SalesStaffFilter
+          role={role}
+          value={selectedStaffId}
+          onChange={(staffId) => {
+            setSelectedStaffId(staffId);
+            setCurrentPage(1);
+          }}
         />
       </div>
 

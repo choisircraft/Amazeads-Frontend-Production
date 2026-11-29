@@ -14,6 +14,7 @@ import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import ProjectProgressCell from "@/modules/projects/components/ProjectProgressCell";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
 import OrderTotalCell from "../components/OrderTotalCell";
+import SalesStaffFilter from "../components/SalesStaffFilter";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 
 function getStatusBadgeStyle(status: string): React.CSSProperties {
@@ -124,6 +125,7 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
     from: "",
     to: "",
   });
+  const [selectedStaffId, setSelectedStaffId] = useState<string>("");
 
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [selectedTimelineProjectId, setSelectedTimelineProjectId] = useState<number | null>(null);
@@ -132,12 +134,17 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
   const fetchOrders = async () => {
     setIsLoading(true);
     try {
-      const dateParams = buildDateRangeParams(
-        completionDateFilter,
-        "completion_date",
-        "completion_from_date",
-        "completion_to_date"
-      );
+      const extraParams: Record<string, any> = {
+        ...buildDateRangeParams(
+          completionDateFilter,
+          "completion_date",
+          "completion_from_date",
+          "completion_to_date"
+        ),
+      };
+      if (selectedStaffId) {
+        extraParams.created_by = Number(selectedStaffId);
+      }
       const data = await getPMOrdersWithDepartments(
         currentPage,
         5,
@@ -148,7 +155,7 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
         activeCategoryId,
         undefined,
         debouncedSearch.trim() || undefined,
-        dateParams
+        extraParams
       );
       const items = data.items || [];
       setOrders(items);
@@ -172,7 +179,7 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
 
   useEffect(() => {
     fetchOrders();
-  }, [currentPage, completionDateFilter, selectedCategory, debouncedSearch]);
+  }, [currentPage, completionDateFilter, selectedCategory, debouncedSearch, selectedStaffId]);
 
   const handleCompletionDateFilter = (val: DateFilterValue) => {
     setCompletionDateFilter(val);
@@ -227,6 +234,17 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
           onChange={handleCompletionDateFilter}
           allowClear={false}
           badgeClassName="inline-flex items-center gap-1 bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide whitespace-nowrap"
+        />
+
+        <div className="w-px h-4 bg-slate-200" />
+
+        <SalesStaffFilter
+          role={role}
+          value={selectedStaffId}
+          onChange={(staffId) => {
+            setSelectedStaffId(staffId);
+            setCurrentPage(1);
+          }}
         />
       </div>
 

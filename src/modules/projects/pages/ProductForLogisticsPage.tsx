@@ -10,6 +10,7 @@ import SalesProjectDetailsModal from "@/modules/sales/components/SalesProjectDet
 import AssignLogisticsTaskModal from "@/modules/project-manager/components/AssignLogisticsTaskModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
 import ProjectProgressCell from "../components/ProjectProgressCell";
+import SalesStaffFilter from "@/modules/orders/components/SalesStaffFilter";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { formatDateStyle } from "@/lib/formatDate";
 import { PriorityBadge, sortByCompletionDate } from "@/modules/project-manager/utils/completionPriority";
@@ -38,6 +39,7 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
 
   const [taskFilter, setTaskFilter] = useState<boolean | undefined>(false);
   const [tasksCompletedFilter, setTasksCompletedFilter] = useState<boolean | undefined>(undefined);
+  const [selectedStaffId, setSelectedStaffId] = useState<string>("");
 
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
@@ -111,7 +113,8 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
         tasksCompletedFilter,
         role,
         activeCategoryId,
-        debouncedSearch.trim() || undefined
+        debouncedSearch.trim() || undefined,
+        selectedStaffId ? Number(selectedStaffId) : undefined
       );
       const items = data.items || [];
 
@@ -127,13 +130,14 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
 
   useEffect(() => {
     fetchLogisticsProjects();
-  }, [currentPage, taskFilter, tasksCompletedFilter, selectedCategory, debouncedSearch, role]);
+  }, [currentPage, taskFilter, tasksCompletedFilter, selectedCategory, debouncedSearch, selectedStaffId, role]);
 
   const handleResetFilters = () => {
     setSearch("");
     setDebouncedSearch("");
     setTaskFilter(false);
     setTasksCompletedFilter(undefined);
+    setSelectedStaffId("");
     setCurrentPage(1);
   };
 
@@ -188,6 +192,15 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
               All Items
             </button>
           </div>
+
+          <SalesStaffFilter
+            role={role}
+            value={selectedStaffId}
+            onChange={(staffId) => {
+              setSelectedStaffId(staffId);
+              setCurrentPage(1);
+            }}
+          />
 
           <button
             onClick={handleResetFilters}

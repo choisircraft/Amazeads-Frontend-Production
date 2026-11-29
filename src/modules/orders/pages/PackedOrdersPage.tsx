@@ -8,6 +8,7 @@ import MoveToTransitModal from "@/modules/project-manager/components/MoveToTrans
 import MarkDeliveredFromPackedModal from "@/modules/project-manager/components/MarkDeliveredFromPackedModal";
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
+import SalesStaffFilter from "../components/SalesStaffFilter";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { useProjectManagerStore } from "@/store/projectManagerStore";
 import { useSalesStore } from "@/store/salesStore";
@@ -32,6 +33,7 @@ export function PackedOrdersPage({ role = "project-manager" }: { role?: UserRole
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("Packed");
   const [deliveryTypeFilter, setDeliveryTypeFilter] = useState("");
+  const [selectedStaffId, setSelectedStaffId] = useState("");
 
   // Timeline & View Modal State
   const [selectedTimelineProjectId, setSelectedTimelineProjectId] = useState<number | null>(null);
@@ -74,6 +76,7 @@ export function PackedOrdersPage({ role = "project-manager" }: { role?: UserRole
       const filters: any = {};
       if (debouncedSearch.trim()) filters.search = debouncedSearch.trim();
       if (deliveryTypeFilter) filters.delivery_type_id = Number(deliveryTypeFilter);
+      if (selectedStaffId) filters.created_by = Number(selectedStaffId);
 
       const data = await getCourierOrders(currentPage, 5, statusFilter, { ...filters, category_id: activeCategoryId }, role);
       setOrders(data.items || []);
@@ -88,7 +91,7 @@ export function PackedOrdersPage({ role = "project-manager" }: { role?: UserRole
 
   useEffect(() => {
     fetchOrders();
-  }, [currentPage, statusFilter, deliveryTypeFilter, activeCategoryId, debouncedSearch]);
+  }, [currentPage, statusFilter, deliveryTypeFilter, activeCategoryId, debouncedSearch, selectedStaffId]);
 
   const openViewModal = (order: any) => {
     setSelectedOrderId(order.id);
@@ -100,6 +103,7 @@ export function PackedOrdersPage({ role = "project-manager" }: { role?: UserRole
     setDebouncedSearch("");
     setStatusFilter("Packed");
     setDeliveryTypeFilter("");
+    setSelectedStaffId("");
     setCurrentPage(1);
   };
 
@@ -287,6 +291,17 @@ export function PackedOrdersPage({ role = "project-manager" }: { role?: UserRole
               </option>
             ))}
           </select>
+
+          {role !== "sales" && (
+            <SalesStaffFilter
+              role={role}
+              value={selectedStaffId}
+              onChange={(staffId) => {
+                setSelectedStaffId(staffId);
+                setCurrentPage(1);
+              }}
+            />
+          )}
         </div>
 
         <button

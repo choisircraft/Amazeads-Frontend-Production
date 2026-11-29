@@ -150,7 +150,8 @@ export async function getProjectsForDesignList(
   categoryId?: number,
   designToDate?: string,
   search?: string,
-  designFromDate?: string
+  designFromDate?: string,
+  createdBy?: number
 ): Promise<any> {
   const params: any = { page, page_size: pageSize };
   if (designDate) {
@@ -171,6 +172,9 @@ export async function getProjectsForDesignList(
   if (search) {
     params.search = search;
   }
+  if (createdBy !== undefined) {
+    params.created_by = createdBy;
+  }
 
   const response = await api.get(`/${role}/projects/projects-for-design`, { params });
   return response.data;
@@ -186,7 +190,8 @@ export async function getProjectsForPrintList(
   categoryId?: number,
   printingToDate?: string,
   search?: string,
-  printingFromDate?: string
+  printingFromDate?: string,
+  createdBy?: number
 ): Promise<any> {
   const params: any = { page, page_size: pageSize };
   if (printingDate) {
@@ -206,6 +211,9 @@ export async function getProjectsForPrintList(
   }
   if (search) {
     params.search = search;
+  }
+  if (createdBy !== undefined) {
+    params.created_by = createdBy;
   }
 
   const response = await api.get(`/${role}/projects/projects-for-print`, { params });
@@ -231,7 +239,8 @@ export async function getProjectsForProductionList(
   taskAssigned?: boolean,
   role: UserRole = "project-manager",
   categoryId?: number,
-  search?: string
+  search?: string,
+  createdBy?: number
 ): Promise<any> {
   const params: any = { page, page_size: pageSize };
   if (taskAssigned !== undefined) {
@@ -242,6 +251,9 @@ export async function getProjectsForProductionList(
   }
   if (search) {
     params.search = search;
+  }
+  if (createdBy !== undefined) {
+    params.created_by = createdBy;
   }
   const response = await api.get(`/${role}/projects/projects-for-production`, { params });
   return response.data;
@@ -261,7 +273,8 @@ export async function getProjectsForLogisticsList(
   tasksCompletedStatus?: boolean,
   role: UserRole = "project-manager",
   categoryId?: number,
-  search?: string
+  search?: string,
+  createdBy?: number
 ): Promise<any> {
   const params: any = { page, page_size: pageSize };
   if (logisticsTaskAssigned !== undefined) {
@@ -275,6 +288,9 @@ export async function getProjectsForLogisticsList(
   }
   if (search) {
     params.search = search;
+  }
+  if (createdBy !== undefined) {
+    params.created_by = createdBy;
   }
   const response = await api.get(`/${role}/projects/projects-for-logistics`, { params });
   return response.data;

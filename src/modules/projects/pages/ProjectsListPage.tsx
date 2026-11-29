@@ -16,6 +16,7 @@ import SalesProjectDetailsModal from "@/modules/sales/components/SalesProjectDet
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
 import ProjectDeptStatusModal from "@/modules/project-manager/components/ProjectDeptStatusModal";
 import PMUpdateDatesModal from "@/modules/project-manager/components/PMUpdateDatesModal";
+import SalesStaffFilter from "@/modules/orders/components/SalesStaffFilter";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { formatDateStyle } from "@/lib/formatDate";
 
@@ -39,6 +40,7 @@ export function ProjectsListPage({ role = "project-manager" }: { role?: UserRole
   const [printingDate, setPrintingDate] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
   const [commitDate, setCommitDate] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
   const [completionDate, setCompletionDate] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
+  const [selectedStaffId, setSelectedStaffId] = useState<string>("");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -78,6 +80,7 @@ export function ProjectsListPage({ role = "project-manager" }: { role?: UserRole
       const activeFilters: any = { page: currentPage, page_size: PAGE_SIZE, order_status: "In Progress", category_id: activeCategoryId };
       if (debouncedSearch.trim()) activeFilters.search = debouncedSearch.trim();
       if (deptFilter) activeFilters.department_id = parseInt(deptFilter);
+      if (selectedStaffId) activeFilters.created_by = Number(selectedStaffId);
       if (deptFilter === "1") {
         Object.assign(activeFilters, buildDateRangeParams(designDate, "design_date", "design_from_date", "design_to_date"));
       }
@@ -102,7 +105,7 @@ export function ProjectsListPage({ role = "project-manager" }: { role?: UserRole
 
   useEffect(() => {
     fetchProjects();
-  }, [currentPage, debouncedSearch, deptFilter, designDate, printingDate, commitDate, completionDate, selectedCategory, role]);
+  }, [currentPage, debouncedSearch, deptFilter, designDate, printingDate, commitDate, completionDate, selectedStaffId, selectedCategory, role]);
 
   const handleClearFilters = () => {
     setSearch("");
@@ -112,6 +115,7 @@ export function ProjectsListPage({ role = "project-manager" }: { role?: UserRole
     setPrintingDate(EMPTY_DATE_FILTER);
     setCommitDate(EMPTY_DATE_FILTER);
     setCompletionDate(EMPTY_DATE_FILTER);
+    setSelectedStaffId("");
     setCurrentPage(1);
   };
 
@@ -225,8 +229,17 @@ export function ProjectsListPage({ role = "project-manager" }: { role?: UserRole
           onChange={(val) => { setCompletionDate(val); setCurrentPage(1); }}
         />
 
+        <SalesStaffFilter
+          role={role}
+          value={selectedStaffId}
+          onChange={(staffId) => {
+            setSelectedStaffId(staffId);
+            setCurrentPage(1);
+          }}
+        />
+
         {/* Reset Filters */}
-        {(search || deptFilter || hasDateFilter(designDate) || hasDateFilter(printingDate) || hasDateFilter(commitDate) || hasDateFilter(completionDate)) && (
+        {(search || deptFilter || selectedStaffId || hasDateFilter(designDate) || hasDateFilter(printingDate) || hasDateFilter(commitDate) || hasDateFilter(completionDate)) && (
           <button
             onClick={handleClearFilters}
             className="flex items-center gap-1 px-3 h-9 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors cursor-pointer border border-rose-200 ml-auto"
