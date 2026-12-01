@@ -158,7 +158,7 @@ export function ClosedOrdersPage({ role = "project-manager" }: { role?: UserRole
   return (
     <div className={styles.container}>
       <div className={styles.headerRow}>
-        <h1 className={styles.title}>Courier & Tracking — Closed Orders</h1>
+        <h1 className={styles.title}>Closed Orders</h1>
         <p className={styles.subtitle}>Read-only historical register of fully delivered customer orders.</p>
       </div>
 
