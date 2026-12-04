@@ -14,6 +14,7 @@ import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import ProjectProgressCell from "@/modules/projects/components/ProjectProgressCell";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
 import OrderTotalCell from "../components/OrderTotalCell";
+import OrderCommitDateCell from "../components/OrderCommitDateCell";
 import SalesStaffFilter from "../components/SalesStaffFilter";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 
@@ -259,6 +260,7 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
                 <th style={{ width: "45px", textAlign: "center" }}>QTY</th>
                 <th style={{ width: "135px", minWidth: "130px", textAlign: "center" }}>PROGRESS</th>
                 <th style={{ width: "90px" }}>TOTAL</th>
+                {role === "project-manager" && <th style={{ width: "100px" }}>COMMIT DATE</th>}
                 <th style={{ width: "100px" }}>COMPLETION DATE</th>
                 <th style={{ width: "100px" }}>CREATED BY</th>
                 <th style={{ width: "95px", textAlign: "center" }}>STATUS</th>
@@ -267,9 +269,9 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={10} style={{ textAlign: "center", padding: "20px" }}>Loading orders to dispatch...</td></tr>
+                <tr><td colSpan={role === "project-manager" ? 11 : 10} style={{ textAlign: "center", padding: "20px" }}>Loading orders to dispatch...</td></tr>
               ) : orders.length === 0 ? (
-                <tr><td colSpan={10} style={{ textAlign: "center", padding: "24px" }}>No orders scheduled for this date.</td></tr>
+                <tr><td colSpan={role === "project-manager" ? 11 : 10} style={{ textAlign: "center", padding: "24px" }}>No orders scheduled for this date.</td></tr>
               ) : (
                 orders.map((order) => {
                   const projectsList = order.projects && order.projects.length > 0 ? order.projects : [null];
@@ -338,6 +340,9 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
                                   paymentStatus={order.payment_status}
                                   rowSpan={projectsCount}
                                 />
+                                {role === "project-manager" && (
+                                  <OrderCommitDateCell date={order.commit_date} rowSpan={projectsCount} />
+                                )}
                                 <td rowSpan={projectsCount} className="align-middle whitespace-nowrap" style={{ color: "#64748b", fontSize: "0.775rem" }}>
                                   <div className="flex flex-col items-start">
                                     <span>{order.completion_date ? order.completion_date.split("T")[0] : "—"}</span>

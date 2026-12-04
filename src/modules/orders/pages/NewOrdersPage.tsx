@@ -11,6 +11,7 @@ import { getPMNewOrders, UserRole } from "@/modules/project-manager/services/man
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import CreateOrderIdModal from "@/modules/project-manager/components/CreateOrderIdModal";
 import OrderTotalCell from "../components/OrderTotalCell";
+import OrderCommitDateCell from "../components/OrderCommitDateCell";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { formatDate } from "@/lib/formatDate";
 
@@ -211,6 +212,7 @@ function NewOrdersContent({ role = "project-manager" }: { role?: UserRole }) {
                 <th style={{ width: "50px", textAlign: "center" }}>QTY</th>
                 <th style={{ width: "100px" }}>TOTAL</th>
                 <th style={{ width: "110px" }}>CREATED BY</th>
+                {role === "project-manager" && <th style={{ width: "110px" }}>COMMIT DATE</th>}
                 <th style={{ width: "120px" }}>COMPLETION DATE</th>
                 <th style={{ width: "85px", textAlign: "center" }}>STATUS</th>
                 <th style={{ width: "150px", textAlign: "center" }}>ACTIONS</th>
@@ -218,9 +220,9 @@ function NewOrdersContent({ role = "project-manager" }: { role?: UserRole }) {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={9} style={{ textAlign: "center", padding: "20px" }}>Loading incoming orders...</td></tr>
+                <tr><td colSpan={role === "project-manager" ? 10 : 9} style={{ textAlign: "center", padding: "20px" }}>Loading incoming orders...</td></tr>
               ) : orders.length === 0 ? (
-                <tr><td colSpan={9} style={{ textAlign: "center", padding: "24px" }}>No new incoming orders awaiting IDs.</td></tr>
+                <tr><td colSpan={role === "project-manager" ? 10 : 9} style={{ textAlign: "center", padding: "24px" }}>No new incoming orders awaiting IDs.</td></tr>
               ) : (
                 orders.map((order) => {
                   const projectsList = order.projects && order.projects.length > 0 ? order.projects : [null];
@@ -261,6 +263,9 @@ function NewOrdersContent({ role = "project-manager" }: { role?: UserRole }) {
                                 <td rowSpan={projectsCount} style={{ fontWeight: 700 }} className="align-middle capitalize">
                                   {order.created_by_name || "Aslam"}
                                 </td>
+                                {role === "project-manager" && (
+                                  <OrderCommitDateCell date={order.commit_date} rowSpan={projectsCount} />
+                                )}
                                 <td rowSpan={projectsCount} className="align-middle whitespace-nowrap text-slate-600 text-xs font-semibold">
                                   <div className="flex flex-col items-start">
                                     <span>{formatDate(order.completion_date)}</span>

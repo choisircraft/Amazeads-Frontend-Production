@@ -218,7 +218,7 @@ export default function CancelledOrdersPage({ role = "sales" }: CancelledOrdersP
                 <th style={{ width: "130px" }}>CUSTOMER</th>
                 <th>PRODUCT</th>
                 <th style={{ width: "45px", textAlign: "center" }}>QTY</th>
-                {role === "sales" && <th style={{ width: "95px" }}>COMMIT DATE</th>}
+                {(role === "sales" || role === "project-manager") && <th style={{ width: "95px" }}>COMMIT DATE</th>}
                 <th style={{ width: "100px" }}>COMPLETION DATE</th>
                 <th style={{ width: "100px" }}>{role === "sales" ? "FINAL AMT" : "TOTAL"}</th>
                 <th style={{ width: "110px" }}>CREATED BY</th>
@@ -229,13 +229,13 @@ export default function CancelledOrdersPage({ role = "sales" }: CancelledOrdersP
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={role === "admin" || role === "sales" ? 10 : 9} style={{ textAlign: "center", padding: "24px" }} className="text-slate-500 font-semibold">
+                  <td colSpan={role === "admin" || role === "sales" || role === "project-manager" ? 10 : 9} style={{ textAlign: "center", padding: "24px" }} className="text-slate-500 font-semibold">
                     Loading cancelled orders...
                   </td>
                 </tr>
               ) : orders.length === 0 ? (
                 <tr>
-                  <td colSpan={role === "admin" || role === "sales" ? 10 : 9} style={{ textAlign: "center", padding: "32px" }} className="text-slate-500 font-semibold">
+                  <td colSpan={role === "admin" || role === "sales" || role === "project-manager" ? 10 : 9} style={{ textAlign: "center", padding: "32px" }} className="text-slate-500 font-semibold">
                     <div className="flex flex-col items-center gap-2">
                       <AlertCircle className="text-slate-400" size={24} />
                       <span>No cancelled order records found.</span>
@@ -314,7 +314,7 @@ export default function CancelledOrdersPage({ role = "sales" }: CancelledOrdersP
 
                             {isFirstRow && (
                               <>
-                                {role === "sales" && (
+                                {(role === "sales" || role === "project-manager") && (
                                   <td rowSpan={projectsCount} className="align-middle whitespace-nowrap text-xs text-slate-600">
                                     {formatDateStyle(order.commit_date || "")}
                                   </td>
