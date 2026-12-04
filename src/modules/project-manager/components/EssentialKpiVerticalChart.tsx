@@ -13,6 +13,8 @@ export interface EssentialKpiData {
   orders_to_deliver_count?: number;
   orders_to_close_by_salesman_count?: number;
   pending_customer_approval_projects_count?: number;
+  projects_for_design_today?: number;
+  projects_for_print_today?: number;
 }
 
 interface EssentialKpiVerticalChartProps {
@@ -22,6 +24,7 @@ interface EssentialKpiVerticalChartProps {
   errorMsg?: string;
   onRetry?: () => void;
   onSelectMetric?: (orderStatus: string, labelName: string) => void;
+  excludedOrderStatuses?: string[];
 }
 
 export default function EssentialKpiVerticalChart({
@@ -31,6 +34,7 @@ export default function EssentialKpiVerticalChart({
   errorMsg = "",
   onRetry,
   onSelectMetric,
+  excludedOrderStatuses = [],
 }: EssentialKpiVerticalChartProps) {
   if (isLoading) {
     return (
@@ -71,40 +75,82 @@ export default function EssentialKpiVerticalChart({
     );
   }
 
-  const metrics = [
+  const allMetrics = [
     {
       name: "Not completed",
+      lines: ["Not", "completed"],
       orderStatus: "Not Completed",
       value: data?.total_not_completed_orders_count ?? 0,
       color: "#3b82f6", // Blue
+      tooltipKind: "orders",
     },
     {
       name: "Overdue",
+      lines: ["Overdue"],
       orderStatus: "Overdue",
       value: data?.overdue_orders_count ?? 0,
       color: "#f43f5e", // Rose
+      tooltipKind: "orders",
     },
     {
       name: "Dispatch today",
+      lines: ["Dispatch", "today"],
       orderStatus: "Due Today",
       value: data?.orders_due_today_count ?? 0,
       color: "#fbbf24", // Warm Yellow / Amber
+      tooltipKind: "orders",
     },
     {
       name: "Dispatch today (pending)",
+      lines: ["Dispatch today", "(pending)"],
       orderStatus: "Due Today Pending",
       value: data?.not_completed_orders_due_today_count ?? 0,
       color: "#f97316", // Orange
+      tooltipKind: "orders",
     },
     {
       name: "To deliver",
+      lines: ["To", "deliver"],
       orderStatus: "To Deliver",
       value: data?.orders_to_deliver_count ?? 0,
       color: "#10b981", // Emerald Green
+      tooltipKind: "orders",
+    },
+    {
+      name: "Design approval",
+      lines: ["Design", "approval"],
+      orderStatus: "Approval",
+      value: data?.pending_customer_approval_projects_count ?? 0,
+      color: "#a855f7", // Purple
+      tooltipKind: "projects",
+    },
+    {
+      name: "Design today",
+      lines: ["Design", "today"],
+      orderStatus: "ProjectsForDesignToday",
+      value: data?.projects_for_design_today ?? 0,
+      color: "#0ea5e9", // Sky Blue
+      tooltipKind: "projects",
+    },
+    {
+      name: "Print today",
+      lines: ["Print", "today"],
+      orderStatus: "ProjectsForPrintToday",
+      value: data?.projects_for_print_today ?? 0,
+      color: "#6366f1", // Indigo
+      tooltipKind: "projects",
     },
   ];
 
+  const metrics = excludedOrderStatuses.length > 0
+    ? allMetrics.filter((m) => !excludedOrderStatuses.includes(m.orderStatus))
+    : allMetrics;
+
   const rawMax = Math.max(...metrics.map((m) => m.value), 5);
+  const count = metrics.length || 1;
+  const slotWidth = 666 / count;
+  const barWidth = count >= 7 ? 38 : count >= 5 ? 46 : 56;
+  const labelSizeClass = count >= 7 ? "text-[11px]" : "text-[12px]";
 
   return (
     <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm min-h-[350px] sm:min-h-[370px] flex flex-col justify-between">
@@ -119,7 +165,7 @@ export default function EssentialKpiVerticalChart({
               Essential KPI metrics
             </h3>
             <p className="text-xs font-medium text-slate-500">
-              Critical order status breakdown — click bar to view orders
+              Critical order &amp; project status — click bar to view details
             </p>
           </div>
         </div>
@@ -127,7 +173,7 @@ export default function EssentialKpiVerticalChart({
 
       {/* SVG Vertical Bar Chart Inner Framed Box */}
       <div className="w-full flex-1 bg-slate-50/40 rounded-2xl border border-slate-100/90 p-3 sm:p-4 mt-3 relative min-h-[250px] flex items-center">
-        <svg viewBox="0 0 650 260" preserveAspectRatio="none" className="w-full h-full overflow-visible select-none">
+        <svg viewBox="0 0 740 260" preserveAspectRatio="none" className="w-full h-full overflow-visible select-none">
           {/* Y-Axis Gridlines */}
           {[0, 0.2, 0.4, 0.6, 0.8, 1].map((ratio) => {
             const y = 200 - ratio * 160;
@@ -135,7 +181,7 @@ export default function EssentialKpiVerticalChart({
 
             return (
               <g key={ratio}>
-                <line x1="44" y1={y} x2="635" y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                <line x1="44" y1={y} x2="725" y2={y} stroke="#e2e8f0" strokeWidth="1" />
                 <text x="36" y={y + 4} textAnchor="end" className="text-[12px] font-bold fill-slate-500">
                   {gridVal}
                 </text>
@@ -145,9 +191,7 @@ export default function EssentialKpiVerticalChart({
 
           {/* Render Vertical Column Bars */}
           {metrics.map((item, index) => {
-            const slotWidth = 115.2;
             const slotCenter = 54 + (index + 0.5) * slotWidth;
-            const barWidth = 56;
             const x = slotCenter - barWidth / 2;
             const barHeight = item.value > 0 && rawMax > 0
               ? Math.max((item.value / rawMax) * 160, 4)
@@ -164,7 +208,7 @@ export default function EssentialKpiVerticalChart({
                   }
                 }}
               >
-                <title>{`Click to view ${item.name} orders (${item.value})`}</title>
+                <title>{`Click to view ${item.name} ${item.tooltipKind} (${item.value})`}</title>
                 <rect
                   x={x}
                   y={y}
@@ -186,40 +230,22 @@ export default function EssentialKpiVerticalChart({
                 </text>
 
                 {/* X Labels */}
-                {item.name === "Dispatch today (pending)" ? (
-                  <>
-                    <text
-                      x={slotCenter}
-                      y="224"
-                      textAnchor="middle"
-                      className="text-[12px] font-bold fill-slate-700 group-hover:fill-emerald-600 transition-colors"
-                    >
-                      Dispatch today
-                    </text>
-                    <text
-                      x={slotCenter}
-                      y="240"
-                      textAnchor="middle"
-                      className="text-[11.5px] font-bold fill-slate-700 group-hover:fill-emerald-600 transition-colors"
-                    >
-                      (pending)
-                    </text>
-                  </>
-                ) : (
+                {item.lines.map((line, lineIdx) => (
                   <text
+                    key={`${item.name}-${lineIdx}`}
                     x={slotCenter}
-                    y="228"
+                    y={item.lines.length === 1 ? 228 : 222 + lineIdx * 16}
                     textAnchor="middle"
-                    className="text-[12px] font-bold fill-slate-700 group-hover:fill-emerald-600 transition-colors"
+                    className={`${labelSizeClass} font-bold fill-slate-700 group-hover:fill-emerald-600 transition-colors`}
                   >
-                    {item.name}
+                    {line}
                   </text>
-                )}
+                ))}
               </g>
             );
           })}
 
-          <line x1="44" y1="200" x2="635" y2="200" stroke="#cbd5e1" strokeWidth="1.2" />
+          <line x1="44" y1="200" x2="725" y2="200" stroke="#cbd5e1" strokeWidth="1.2" />
         </svg>
       </div>
     </div>

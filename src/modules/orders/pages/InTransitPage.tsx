@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Truck,
   Eye,
@@ -11,6 +13,7 @@ import {
   Filter,
   Search,
   X,
+  ArrowLeft,
 } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
 import { getInTransitOrders, getDeliveryTypes } from "@/modules/project-manager/services/courierTracking.service";
@@ -25,7 +28,9 @@ import { CATEGORY_IDS } from "@/constants/categories";
 import { UserRole } from "@/modules/project-manager/services/managerOrder.service";
 import { formatDateStyle } from "@/lib/formatDate";
 
-export function InTransitPage({ role = "project-manager" }: { role?: UserRole }) {
+function InTransitContent({ role = "project-manager" }: { role?: UserRole }) {
+  const searchParams = useSearchParams();
+  const fromOverview = searchParams.get("from") === "overview";
   const pmCategory = useProjectManagerStore((s) => s.selectedCategory);
   const salesCategory = useSalesStore((s) => s.selectedCategory);
   const selectedCategory = role === "sales" ? salesCategory : pmCategory;
@@ -177,8 +182,21 @@ export function InTransitPage({ role = "project-manager" }: { role?: UserRole })
 
       {/* Title */}
       <div className={styles.headerRow}>
-        <h1 className={styles.title}>{role === "sales" ? "In Transit Orders" : "Courier & Tracking — In Transit"}</h1>
-        <p className={styles.subtitle}>Track live dispatched shipments currently in transit to customer destinations.</p>
+        <div className="flex items-center gap-3">
+          {fromOverview && (
+            <Link
+              href={`/${role}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all shadow-3xs cursor-pointer shrink-0"
+              title="Return to Overview"
+            >
+              <ArrowLeft size={14} /> Back to Overview
+            </Link>
+          )}
+          <div>
+            <h1 className={styles.title}>{role === "sales" ? "In Transit Orders" : "Courier & Tracking — In Transit"}</h1>
+            <p className={styles.subtitle}>Track live dispatched shipments currently in transit to customer destinations.</p>
+          </div>
+        </div>
       </div>
 
       {/* KPI Cards */}
@@ -478,6 +496,14 @@ export function InTransitPage({ role = "project-manager" }: { role?: UserRole })
         />
       )}
     </div>
+  );
+}
+
+export function InTransitPage({ role = "project-manager" }: { role?: UserRole }) {
+  return (
+    <React.Suspense fallback={<div className="p-8 text-center text-xs text-slate-500 font-semibold">Loading in-transit orders...</div>}>
+      <InTransitContent role={role} />
+    </React.Suspense>
   );
 }
 

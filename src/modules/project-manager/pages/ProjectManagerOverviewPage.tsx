@@ -54,6 +54,7 @@ import {
   getProjectManagerPrintingSubDepartmentTasks,
   getProjectManagerProductionSubDepartmentTasks,
   getEssentialKpiCards,
+  getProjectManagerProjectsTodayKpi,
   getCustomerApprovalPendingProjects,
   getToCloseOrders,
   getPMNewOrders,
@@ -374,6 +375,16 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
   });
 
   const [essentialKpi, setEssentialKpi] = useState<{ loading: boolean; error: string | null; data: EssentialKpiData | null }>({
+    loading: true,
+    error: null,
+    data: null
+  });
+
+  const [projectsToday, setProjectsToday] = useState<{
+    loading: boolean;
+    error: string | null;
+    data: { projects_for_design_today?: number; projects_for_print_today?: number } | null;
+  }>({
     loading: true,
     error: null,
     data: null
@@ -714,6 +725,16 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
     }
   };
 
+  const fetchProjectsToday = async (categoryId: number) => {
+    setProjectsToday((prev) => ({ ...prev, loading: true, error: null }));
+    try {
+      const res = await getProjectManagerProjectsTodayKpi(categoryId, role);
+      setProjectsToday({ loading: false, error: null, data: extractData(res) });
+    } catch {
+      setProjectsToday({ loading: false, error: "Failed to load today's projects KPI", data: null });
+    }
+  };
+
 
   const fetchAttendance = async (filters: DashboardFilter) => {
     setAttendanceStats((prev) => ({ ...prev, loading: true, error: null }));
@@ -804,7 +825,8 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
         fetchOrderStatus(uptoTodayFilters),
         fetchDepartmentProgress(uptoTodayFilters),
         fetchStaffKpi(uptoTodayFilters),
-        fetchEssentialKpi(uptoTodayFilters)
+        fetchEssentialKpi(uptoTodayFilters),
+        fetchProjectsToday(uptoTodayFilters.category_id!)
       ];
 
       if (role !== "project-manager") {
@@ -928,16 +950,20 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
     0;
 
   const isPM = role === "project-manager";
+  const rolePrefix = role === "admin" ? "/admin" : role === "manager" ? "/manager" : "/project-manager";
 
   const getStatusPath = (statusName: string): string | null => {
-    const prefix = role === "admin" ? "/admin" : role === "manager" ? "/manager" : "/project-manager";
     if (statusName === "New Orders") {
-      return `${prefix}/new-orders?from=overview`;
+      return `${rolePrefix}/new-orders?from=overview`;
     }
-    if (statusName === "In Progress") return `${prefix}/orders?status=In+Progress&from=overview`;
-    if (statusName === "Packed") return `${prefix}/orders?status=Packed&from=overview`;
-    if (statusName === "In Transit") return `${prefix}/orders?status=In+Transist&from=overview`;
-    if (statusName === "Delivered") return `${prefix}/orders?status=Delivered&from=overview`;
+    if (statusName === "In Progress") return `${rolePrefix}/orders?status=In+Progress&from=overview`;
+    if (statusName === "Packed") return `${rolePrefix}/orders?status=Packed&from=overview`;
+    if (statusName === "In Transit") {
+      return isPM
+        ? "/project-manager/in-transist?from=overview"
+        : `${rolePrefix}/orders?status=In+Transist&from=overview`;
+    }
+    if (statusName === "Delivered") return `${rolePrefix}/orders?status=Delivered&from=overview`;
     return null;
   };
 
@@ -970,16 +996,6 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
       value: orderStats?.new_orders ?? 0,
       color: "#3b82f6",
       path: getStatusPath("New Orders") ?? undefined,
-    },
-    {
-      name: "Approval",
-      value: orderStats?.pending_customer_approval_projects_count ?? 0,
-      color: "#a855f7",
-      onClick: () => {
-        setCustomViewType("approval");
-        setSelectedCustomLabel("Customer Approval Pending");
-        setCustomCurrentPage(1);
-      }
     },
     {
       name: "In Progress",
@@ -1529,6 +1545,194 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
     );
   }
 
+  const departmentTasksCard = (
+    <div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-2xs space-y-2 min-h-[350px] sm:min-h-[370px] flex flex-col">
+      <div className="flex flex-col gap-0.5 border-b border-slate-100 pb-2">
+        <h3 className="text-lg font-extrabold text-slate-900 tracking-tight">
+          Department-wise tasks
+        </h3>
+        <p className="text-xs font-semibold text-slate-400">
+          Task breakdown by department — click bar to view tasks
+        </p>
+      </div>
+
+      {departmentKpi.loading ? (
+        <div className="flex-1 w-full bg-slate-50 rounded-lg animate-pulse" />
+      ) : departmentKpi.error ? (
+        <div className={styles.sectionErrorView}>
+          <span className={styles.errorTitle}>Error</span>
+          <span className={styles.errorSub}>{departmentKpi.error}</span>
+          <button className={styles.sectionRetryBtn} onClick={() => fetchDepartmentProgress(getUptoTodayFilters())}>Retry</button>
+        </div>
+      ) : (
+        <>
+          <div className="w-full flex-1 relative">
+            <svg viewBox="0 0 520 260" preserveAspectRatio="none" className="w-full h-full overflow-visible select-none">
+              {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+                const y = 195 - ratio * 170;
+                const allVals = departmentKpi.data.flatMap(d => [d.assigned, d.inProgress]);
+                const maxLimit = Math.max(...allVals, 14);
+                const gridVal = Math.round(ratio * maxLimit);
+
+                return (
+                  <g key={ratio} className="opacity-40">
+                    <line x1="38" y1={y} x2="500" y2={y} stroke="#cbd5e1" strokeDasharray="3,3" />
+                    <text x="28" y={y + 4} textAnchor="end" className="text-[12px] font-extrabold fill-slate-500">{gridVal}</text>
+                  </g>
+                );
+              })}
+
+              {departmentKpi.data.map((item, grpIdx) => {
+                const xStart = 60 + grpIdx * 120;
+                const allVals = departmentKpi.data.flatMap(d => [d.assigned, d.inProgress]);
+                const maxLimit = Math.max(...allVals, 14);
+
+                const assignedHeight = maxLimit > 0 ? (item.assigned / maxLimit) * 170 : 0;
+                const assignedY = 195 - assignedHeight;
+
+                const inProgressHeight = maxLimit > 0 ? (item.inProgress / maxLimit) * 170 : 0;
+                const inProgressY = 195 - inProgressHeight;
+
+                return (
+                  <g key={item.department}>
+                    {/* Assigned bar group */}
+                    <g
+                      className="group/assigned cursor-pointer"
+                      onClick={() => {
+                        setCustomViewType("department_tasks");
+                        setSelectedDeptId(item.departmentId);
+                        setSelectedDeptName(item.department);
+                        setSelectedDeptTaskStatus("Assigned");
+                        setSelectedCustomLabel(`${item.department} — Assigned Tasks`);
+                        setCustomCurrentPage(1);
+                      }}
+                    >
+                      <title>{`Click to view ${item.department} assigned tasks (${item.assigned})`}</title>
+                      <rect
+                        x={xStart}
+                        y={assignedY}
+                        width={34}
+                        height={Math.max(assignedHeight, 2)}
+                        fill="#6366f1"
+                        rx="5"
+                        className="transition-all duration-300 group-hover/assigned:opacity-80"
+                      />
+                      {item.assigned > 0 && (
+                        <text x={xStart + 17} y={assignedY - 7} textAnchor="middle" className="text-[14px] font-black fill-slate-900 group-hover/assigned:fill-indigo-600 transition-colors">
+                          {item.assigned}
+                        </text>
+                      )}
+                    </g>
+
+                    {/* In progress bar group */}
+                    <g
+                      className="group/progress cursor-pointer"
+                      onClick={() => {
+                        setCustomViewType("department_tasks");
+                        setSelectedDeptId(item.departmentId);
+                        setSelectedDeptName(item.department);
+                        setSelectedDeptTaskStatus("In Progress");
+                        setSelectedCustomLabel(`${item.department} — In Progress Tasks`);
+                        setCustomCurrentPage(1);
+                      }}
+                    >
+                      <title>{`Click to view ${item.department} in progress tasks (${item.inProgress})`}</title>
+                      <rect
+                        x={xStart + 40}
+                        y={inProgressY}
+                        width={34}
+                        height={Math.max(inProgressHeight, 2)}
+                        fill="#f59e0b"
+                        rx="5"
+                        className="transition-all duration-300 group-hover/progress:opacity-80"
+                      />
+                      {item.inProgress > 0 && (
+                        <text x={xStart + 57} y={inProgressY - 7} textAnchor="middle" className="text-[14px] font-black fill-slate-900 group-hover/progress:fill-amber-600 transition-colors">
+                          {item.inProgress}
+                        </text>
+                      )}
+                    </g>
+
+                    <text
+                      x={xStart + 37}
+                      y="212"
+                      textAnchor="middle"
+                      className="text-[13.5px] font-extrabold fill-slate-700"
+                    >
+                      {item.department}
+                    </text>
+                  </g>
+                );
+              })}
+
+              <line x1="38" y1="195" x2="500" y2="195" stroke="#94a3b8" strokeWidth="1.5" />
+            </svg>
+          </div>
+
+          <div className="flex items-center gap-4 pt-2 border-t border-slate-100 text-sm font-black text-slate-600">
+            <div className="flex items-center gap-1.5">
+              <span className="w-3.5 h-3.5 rounded-full bg-indigo-500 block" /> Assigned
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-3.5 h-3.5 rounded-full bg-amber-500 block" /> In progress
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+
+  const essentialKpiChartData: EssentialKpiData | null =
+    essentialKpi.data || orderStatus.data || projectsToday.data
+      ? {
+          ...(essentialKpi.data ?? {}),
+          pending_customer_approval_projects_count:
+            orderStatus.data?.pending_customer_approval_projects_count ??
+            essentialKpi.data?.pending_customer_approval_projects_count ??
+            0,
+          projects_for_design_today: projectsToday.data?.projects_for_design_today ?? 0,
+          projects_for_print_today: projectsToday.data?.projects_for_print_today ?? 0,
+        }
+      : null;
+
+  const essentialKpiCard = (
+    <EssentialKpiVerticalChart
+      data={essentialKpiChartData}
+      isLoading={essentialKpi.loading || projectsToday.loading || orderStatus.loading}
+      isError={Boolean(essentialKpi.error)}
+      errorMsg={essentialKpi.error || ""}
+      onRetry={() => {
+        const filters = getUptoTodayFilters();
+        fetchEssentialKpi(filters);
+        fetchProjectsToday(filters.category_id!);
+        if (orderStatus.error) {
+          fetchOrderStatus(filters);
+        }
+      }}
+      excludedOrderStatuses={isPM ? ["Not Completed", "To Deliver"] : undefined}
+      onSelectMetric={(orderStatusKey, labelName) => {
+        if (orderStatusKey === "Approval") {
+          setCustomViewType("approval");
+          setSelectedCustomLabel("Customer Approval Pending");
+          setCustomCurrentPage(1);
+          return;
+        }
+        if (orderStatusKey === "ProjectsForDesignToday") {
+          router.push(`${rolePrefix}/productfor-design`);
+          return;
+        }
+        if (orderStatusKey === "ProjectsForPrintToday") {
+          router.push(`${rolePrefix}/productfor-print`);
+          return;
+        }
+        setCustomViewType("essential");
+        setSelectedEssentialOrderStatus(orderStatusKey);
+        setSelectedCustomLabel(labelName);
+        setCustomCurrentPage(1);
+      }}
+    />
+  );
+
   return (
     <div className={styles.page}>
 
@@ -1864,141 +2068,8 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
   </div>
 )}
 
-{/* 2. Department-wise tasks */}
-<div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-2xs space-y-2 min-h-[350px] sm:min-h-[370px] flex flex-col">
-  <div className="flex flex-col gap-0.5 border-b border-slate-100 pb-2">
-    <h3 className="text-lg font-extrabold text-slate-900 tracking-tight">
-      Department-wise tasks
-    </h3>
-    <p className="text-xs font-semibold text-slate-400">
-      Task breakdown by department — click bar to view tasks
-    </p>
-  </div>
-
-  {departmentKpi.loading ? (
-    <div className="flex-1 w-full bg-slate-50 rounded-lg animate-pulse" />
-  ) : departmentKpi.error ? (
-    <div className={styles.sectionErrorView}>
-      <span className={styles.errorTitle}>Error</span>
-      <span className={styles.errorSub}>{departmentKpi.error}</span>
-      <button className={styles.sectionRetryBtn} onClick={() => fetchDepartmentProgress(getUptoTodayFilters())}>Retry</button>
-    </div>
-  ) : (
-    <>
-      <div className="w-full flex-1 relative">
-        <svg viewBox="0 0 520 260" preserveAspectRatio="none" className="w-full h-full overflow-visible select-none">
-          {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-            const y = 195 - ratio * 170;
-            const allVals = departmentKpi.data.flatMap(d => [d.assigned, d.inProgress]);
-            const maxLimit = Math.max(...allVals, 14);
-            const gridVal = Math.round(ratio * maxLimit);
-
-            return (
-              <g key={ratio} className="opacity-40">
-                <line x1="38" y1={y} x2="500" y2={y} stroke="#cbd5e1" strokeDasharray="3,3" />
-                <text x="28" y={y + 4} textAnchor="end" className="text-[12px] font-extrabold fill-slate-500">{gridVal}</text>
-              </g>
-            );
-          })}
-
-          {departmentKpi.data.map((item, grpIdx) => {
-            const xStart = 60 + grpIdx * 120;
-            const allVals = departmentKpi.data.flatMap(d => [d.assigned, d.inProgress]);
-            const maxLimit = Math.max(...allVals, 14);
-
-            const assignedHeight = maxLimit > 0 ? (item.assigned / maxLimit) * 170 : 0;
-            const assignedY = 195 - assignedHeight;
-
-            const inProgressHeight = maxLimit > 0 ? (item.inProgress / maxLimit) * 170 : 0;
-            const inProgressY = 195 - inProgressHeight;
-
-            return (
-              <g key={item.department}>
-                {/* Assigned bar group */}
-                <g
-                  className="group/assigned cursor-pointer"
-                  onClick={() => {
-                    setCustomViewType("department_tasks");
-                    setSelectedDeptId(item.departmentId);
-                    setSelectedDeptName(item.department);
-                    setSelectedDeptTaskStatus("Assigned");
-                    setSelectedCustomLabel(`${item.department} — Assigned Tasks`);
-                    setCustomCurrentPage(1);
-                  }}
-                >
-                  <title>{`Click to view ${item.department} assigned tasks (${item.assigned})`}</title>
-                  <rect
-                    x={xStart}
-                    y={assignedY}
-                    width={34}
-                    height={Math.max(assignedHeight, 2)}
-                    fill="#6366f1"
-                    rx="5"
-                    className="transition-all duration-300 group-hover/assigned:opacity-80"
-                  />
-                  {item.assigned > 0 && (
-                    <text x={xStart + 17} y={assignedY - 7} textAnchor="middle" className="text-[14px] font-black fill-slate-900 group-hover/assigned:fill-indigo-600 transition-colors">
-                      {item.assigned}
-                    </text>
-                  )}
-                </g>
-
-                {/* In progress bar group */}
-                <g
-                  className="group/progress cursor-pointer"
-                  onClick={() => {
-                    setCustomViewType("department_tasks");
-                    setSelectedDeptId(item.departmentId);
-                    setSelectedDeptName(item.department);
-                    setSelectedDeptTaskStatus("In Progress");
-                    setSelectedCustomLabel(`${item.department} — In Progress Tasks`);
-                    setCustomCurrentPage(1);
-                  }}
-                >
-                  <title>{`Click to view ${item.department} in progress tasks (${item.inProgress})`}</title>
-                  <rect
-                    x={xStart + 40}
-                    y={inProgressY}
-                    width={34}
-                    height={Math.max(inProgressHeight, 2)}
-                    fill="#f59e0b"
-                    rx="5"
-                    className="transition-all duration-300 group-hover/progress:opacity-80"
-                  />
-                  {item.inProgress > 0 && (
-                    <text x={xStart + 57} y={inProgressY - 7} textAnchor="middle" className="text-[14px] font-black fill-slate-900 group-hover/progress:fill-amber-600 transition-colors">
-                      {item.inProgress}
-                    </text>
-                  )}
-                </g>
-
-                <text
-                  x={xStart + 37}
-                  y="212"
-                  textAnchor="middle"
-                  className="text-[13.5px] font-extrabold fill-slate-700"
-                >
-                  {item.department}
-                </text>
-              </g>
-            );
-          })}
-
-          <line x1="38" y1="195" x2="500" y2="195" stroke="#94a3b8" strokeWidth="1.5" />
-        </svg>
-      </div>
-
-      <div className="flex items-center gap-4 pt-2 border-t border-slate-100 text-sm font-black text-slate-600">
-        <div className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded-full bg-indigo-500 block" /> Assigned
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded-full bg-amber-500 block" /> In progress
-        </div>
-      </div>
-    </>
-  )}
-</div>
+{/* 2. Department-wise tasks (swapped with Essential KPI metrics for PM) */}
+{isPM ? essentialKpiCard : departmentTasksCard}
 
 {/* 4. General task summary / Attendance & approvals (Shown for Admin & Manager) */}
 {!isPM && (
@@ -2182,20 +2253,8 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
   </div>
 )}
 
-        {/* 3. Essential KPI metrics */}
-        <EssentialKpiVerticalChart
-          data={essentialKpi.data}
-          isLoading={essentialKpi.loading}
-          isError={Boolean(essentialKpi.error)}
-          errorMsg={essentialKpi.error || ""}
-          onRetry={() => fetchEssentialKpi(getUptoTodayFilters())}
-          onSelectMetric={(orderStatus, labelName) => {
-            setCustomViewType("essential");
-            setSelectedEssentialOrderStatus(orderStatus);
-            setSelectedCustomLabel(labelName);
-            setCustomCurrentPage(1);
-          }}
-        />
+        {/* 3. Essential KPI metrics (swapped with Department-wise tasks for PM) */}
+        {isPM ? departmentTasksCard : essentialKpiCard}
 
         {/* 6. Tasks by staff */}
         <StaffTasksStackedChart

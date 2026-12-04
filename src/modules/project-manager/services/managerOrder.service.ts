@@ -434,6 +434,29 @@ export async function getProjectManagerOrderStatus(filters: DashboardFilter = {}
   return response.data;
 }
 
+export interface ProjectsTodayKpiResponse {
+  success?: boolean;
+  message?: string;
+  data?: {
+    projects_for_design_today?: number;
+    projects_for_print_today?: number;
+  };
+  projects_for_design_today?: number;
+  projects_for_print_today?: number;
+}
+
+export async function getProjectManagerProjectsTodayKpi(
+  categoryId?: number,
+  role: UserRole = "project-manager"
+): Promise<ProjectsTodayKpiResponse> {
+  const params: { category_id?: number } = {};
+  if (categoryId) {
+    params.category_id = categoryId;
+  }
+  const response = await api.get<ProjectsTodayKpiResponse>(`/${role}/sales-kpi/projects-today`, { params });
+  return response.data;
+}
+
 export async function getProjectManagerPaymentStatus(filters: DashboardFilter = {}, role: UserRole = "project-manager"): Promise<any> {
   const response = await api.get(`/${role}/sales-kpi-cards/payments`, { params: buildRoleParams(filters, role) });
   return response.data;
