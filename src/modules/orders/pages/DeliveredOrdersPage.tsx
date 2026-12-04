@@ -7,6 +7,7 @@ import { getCourierOrders, getDeliveryTypes } from "@/modules/project-manager/se
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
 import SalesStaffFilter from "../components/SalesStaffFilter";
+import OrderActionCell from "../components/OrderActionCell";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { useProjectManagerStore } from "@/store/projectManagerStore";
 import { useSalesStore } from "@/store/salesStore";
@@ -351,18 +352,20 @@ export function DeliveredOrdersPage({ role = "project-manager" }: { role?: UserR
                                     <CheckCircle2 size={13} /> Delivered
                                   </span>
                                 </td>
-                                <td rowSpan={projectsCount} className="text-center align-middle">
-                                  <div className="flex items-center justify-center">
-                                    <button
-                                      onClick={() => { setSelectedOrderId(order.id); setIsViewOpen(true); }}
-                                      className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-lg cursor-pointer transition-all inline-flex items-center gap-1.5 text-xs font-bold shadow-2xs"
-                                      title="View Order Details"
-                                    >
-                                      <Eye size={13} />
-                                      <span>View More</span>
-                                    </button>
-                                  </div>
-                                </td>
+                                <OrderActionCell
+                                  rowSpan={projectsCount}
+                                  createdByName={order.created_by_name}
+                                  showCreatedBy={role !== "sales"}
+                                >
+                                  <button
+                                    onClick={() => { setSelectedOrderId(order.id); setIsViewOpen(true); }}
+                                    className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-lg cursor-pointer transition-all inline-flex items-center gap-1.5 text-xs font-bold shadow-2xs"
+                                    title="View Order Details"
+                                  >
+                                    <Eye size={13} />
+                                    <span>View More</span>
+                                  </button>
+                                </OrderActionCell>
                               </>
                             )}
                           </tr>

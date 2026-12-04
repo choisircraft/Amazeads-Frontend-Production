@@ -9,6 +9,7 @@ import MarkDeliveredFromPackedModal from "@/modules/project-manager/components/M
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
 import SalesStaffFilter from "../components/SalesStaffFilter";
+import OrderActionCell from "../components/OrderActionCell";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { useProjectManagerStore } from "@/store/projectManagerStore";
 import { useSalesStore } from "@/store/salesStore";
@@ -429,43 +430,45 @@ export function PackedOrdersPage({ role = "project-manager" }: { role?: UserRole
                                     {order.order_status || "Packed"}
                                   </span>
                                 </td>
-                                <td rowSpan={projectsCount} className="text-center align-middle">
-                                  <div className="flex items-center justify-center gap-2">
-                                    <button
-                                      onClick={() => openViewModal(order)}
-                                      className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-lg cursor-pointer transition-all inline-flex items-center gap-1.5 text-xs font-bold shadow-2xs"
-                                      title="View Order Details"
-                                    >
-                                      <Eye size={13} />
-                                      <span>View More</span>
-                                    </button>
-                                    {role !== "sales" && (
-                                      <>
-                                        {isDirectDeliveryType(getResolvedDeliveryTypeName(order)) ? (
-                                          <button
-                                            onClick={() => {
-                                              setSelectedOrder(order);
-                                              setIsDeliveredFromPackedModalOpen(true);
-                                            }}
-                                            className="px-2.5 py-1 text-[11px] font-extrabold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
-                                          >
-                                            <CheckCircle2 size={12} /> Mark Delivered
-                                          </button>
-                                        ) : (
-                                          <button
-                                            onClick={() => {
-                                              setSelectedOrder(order);
-                                              setIsTransitModalOpen(true);
-                                            }}
-                                            className="px-2.5 py-1 text-[11px] font-extrabold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
-                                          >
-                                            <Truck size={12} /> Move To Transit
-                                          </button>
-                                        )}
-                                      </>
-                                    )}
-                                  </div>
-                                </td>
+                                <OrderActionCell
+                                  rowSpan={projectsCount}
+                                  createdByName={order.created_by_name}
+                                  showCreatedBy={role !== "sales"}
+                                >
+                                  <button
+                                    onClick={() => openViewModal(order)}
+                                    className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-lg cursor-pointer transition-all inline-flex items-center gap-1.5 text-xs font-bold shadow-2xs"
+                                    title="View Order Details"
+                                  >
+                                    <Eye size={13} />
+                                    <span>View More</span>
+                                  </button>
+                                  {role !== "sales" && (
+                                    <>
+                                      {isDirectDeliveryType(getResolvedDeliveryTypeName(order)) ? (
+                                        <button
+                                          onClick={() => {
+                                            setSelectedOrder(order);
+                                            setIsDeliveredFromPackedModalOpen(true);
+                                          }}
+                                          className="px-2.5 py-1 text-[11px] font-extrabold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
+                                        >
+                                          <CheckCircle2 size={12} /> Mark Delivered
+                                        </button>
+                                      ) : (
+                                        <button
+                                          onClick={() => {
+                                            setSelectedOrder(order);
+                                            setIsTransitModalOpen(true);
+                                          }}
+                                          className="px-2.5 py-1 text-[11px] font-extrabold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
+                                        >
+                                          <Truck size={12} /> Move To Transit
+                                        </button>
+                                      )}
+                                    </>
+                                  )}
+                                </OrderActionCell>
                               </>
                             )}
                           </tr>
