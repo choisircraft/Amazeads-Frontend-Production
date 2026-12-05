@@ -4,22 +4,15 @@ import React, { useEffect, useState } from "react";
 import { Eye, Search, RotateCcw, CheckCircle2 } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
 import { getDesignerTasks, updateDesignerTaskStatus } from "../services/designerTask.service";
-import { getCategories } from "@/modules/products/services/category.service";
-import { CATEGORY_IDS } from "@/constants/categories";
+import { getTaskQuantity } from "@/lib/departmentTask";
 import DesignerTaskDetailsModal from "../components/DesignerTaskDetailsModal";
 import { DepartmentOrder, DepartmentTask } from "@/types/departmentTask.types";
 import styles from "../components/DesignerTaskComponents.module.css";
 
 export type DesignerStatusFilterType = "Assigned" | "In Progress" | "Completed" | "Not Completed" | "Cancelled";
 
-const DEFAULT_CATEGORIES = [
-  { id: CATEGORY_IDS.CRYSTAL_WALL_ART || 4, category_name: "Crystal Wall Art" },
-  { id: CATEGORY_IDS.AMAZE_ADS || 5, category_name: "Amaze Ads" },
-];
-
 export default function DesignerTasksPage() {
   const [orders, setOrders] = useState<DepartmentOrder[]>([]);
-  const [categories, setCategories] = useState<any[]>(DEFAULT_CATEGORIES);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -39,32 +32,6 @@ export default function DesignerTasksPage() {
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [isViewOpen, setIsViewOpen] = useState(false);
-
-  // Load Categories for filter dropdown
-  useEffect(() => {
-    getCategories()
-      .then((res: any) => {
-        const list = Array.isArray(res)
-          ? res
-          : Array.isArray(res?.data)
-          ? res.data
-          : Array.isArray(res?.items)
-          ? res.items
-          : Array.isArray(res?.results)
-          ? res.results
-          : [];
-
-        if (list.length > 0) {
-          setCategories(list);
-        } else {
-          setCategories(DEFAULT_CATEGORIES);
-        }
-      })
-      .catch((err) => {
-        console.error("Error loading categories, using defaults:", err);
-        setCategories(DEFAULT_CATEGORIES);
-      });
-  }, []);
 
   // Reset page to 1 when status filter changes
   useEffect(() => {
@@ -274,6 +241,7 @@ export default function DesignerTasksPage() {
                 <th style={{ width: "140px" }}>Customer Name</th>
                 <th style={{ width: "120px" }}>CREATED BY</th>
                 <th>Product Name</th>
+                <th style={{ width: "70px", textAlign: "center" }}>QTY</th>
                 <th style={{ width: "130px" }}>Assigned By</th>
                 <th style={{ width: "110px" }}>Assigned On</th>
                 <th style={{ width: "120px" }}>Target Deadline</th>
@@ -284,13 +252,13 @@ export default function DesignerTasksPage() {
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={9} style={{ textAlign: "center", padding: "24px" }}>
+                  <td colSpan={10} style={{ textAlign: "center", padding: "24px" }}>
                     Loading designer sheets...
                   </td>
                 </tr>
               ) : orders.length === 0 ? (
                 <tr>
-                  <td colSpan={9} style={{ textAlign: "center", padding: "32px" }}>
+                  <td colSpan={10} style={{ textAlign: "center", padding: "32px" }}>
                     No design tasks found matching your filter criteria.
                   </td>
                 </tr>
@@ -331,6 +299,10 @@ export default function DesignerTasksPage() {
 
                             <td className="font-bold text-slate-800">
                               {task ? task.product_name || "—" : "—"}
+                            </td>
+
+                            <td className="text-center font-extrabold text-indigo-700 whitespace-nowrap">
+                              {task ? (getTaskQuantity(order, task) ?? "—") : "—"}
                             </td>
 
                             <td className="font-semibold text-slate-700 capitalize">
@@ -523,6 +495,15 @@ export default function DesignerTasksPage() {
                               </span>
                               <span className="font-semibold text-slate-700 block">
                                 {formatDateOnly(task.assigned_on)}
+                              </span>
+                            </div>
+
+                            <div>
+                              <span className="text-[9px] uppercase font-bold text-slate-400 block">
+                                Quantity
+                              </span>
+                              <span className="font-extrabold text-indigo-700 block">
+                                {getTaskQuantity(order, task) ?? "—"}
                               </span>
                             </div>
 

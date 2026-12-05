@@ -15,22 +15,15 @@ import {
   updateLogisticsTaskStatus,
   updateLogisticsOrderStatus
 } from "../services/logisticsTask.service";
-import { getCategories } from "@/modules/products/services/category.service";
-import { CATEGORY_IDS } from "@/constants/categories";
+import { getTaskQuantity } from "@/lib/departmentTask";
 import LogisticsTaskDetailsModal from "../components/LogisticsTaskDetailsModal";
 import { DepartmentOrder, DepartmentTask } from "@/types/departmentTask.types";
 import { formatDateOnly } from "@/lib/formatDate";
 
 export type LogisticsStatusFilterType = "Assigned" | "In Progress" | "Completed" | "To Pack" | "Not Completed" | "Cancelled";
 
-const DEFAULT_CATEGORIES = [
-  { id: CATEGORY_IDS.CRYSTAL_WALL_ART || 4, category_name: "Crystal Wall Art" },
-  { id: CATEGORY_IDS.AMAZE_ADS || 5, category_name: "Amaze Ads" },
-];
-
 export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrderStatus?: string }) {
   const [orders, setOrders] = useState<DepartmentOrder[]>([]);
-  const [categories, setCategories] = useState<any[]>(DEFAULT_CATEGORIES);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -49,32 +42,6 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-
-  // Load Categories for dropdown
-  useEffect(() => {
-    getCategories()
-      .then((res: any) => {
-        const list = Array.isArray(res)
-          ? res
-          : Array.isArray(res?.data)
-          ? res.data
-          : Array.isArray(res?.items)
-          ? res.items
-          : Array.isArray(res?.results)
-          ? res.results
-          : [];
-
-        if (list.length > 0) {
-          setCategories(list);
-        } else {
-          setCategories(DEFAULT_CATEGORIES);
-        }
-      })
-      .catch((err) => {
-        console.error("Error loading categories, using defaults:", err);
-        setCategories(DEFAULT_CATEGORIES);
-      });
-  }, []);
 
   // Reset page when filter tab changes
   useEffect(() => {
@@ -344,6 +311,7 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
                 <th className="py-3.5 px-4 border-r border-slate-200 w-[140px]">CUSTOMER NAME</th>
                 <th className="py-3.5 px-4 border-r border-slate-200 w-[120px]">CREATED BY</th>
                 <th className="py-3.5 px-4 border-r border-slate-200 min-w-[180px]">PRODUCT</th>
+                <th className="py-3.5 px-3 border-r border-slate-200 w-[70px] text-center">QTY</th>
                 <th className="py-3.5 px-4 border-r border-slate-200 w-[140px]">ASSIGNED BY</th>
                 <th className="py-3.5 px-4 border-r border-slate-200 w-[130px]">TARGET DEADLINE</th>
                 <th className="py-3.5 px-4 border-r border-slate-200 w-[150px] text-center">TASK STATUS</th>
@@ -354,13 +322,13 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
             <tbody className="divide-y divide-slate-200">
               {isLoading ? (
                 <tr>
-                  <td colSpan={9} className="text-center py-10 text-slate-500 font-semibold">
+                  <td colSpan={10} className="text-center py-10 text-slate-500 font-semibold">
                     Loading logistics tasks...
                   </td>
                 </tr>
               ) : orders.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="text-center py-12 text-slate-500 font-semibold">
+                  <td colSpan={10} className="text-center py-12 text-slate-500 font-semibold">
                     No active logistics tasks matching "{activeStatusFilter}" status.
                   </td>
                 </tr>
@@ -411,6 +379,11 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
                             {/* Product Name */}
                             <td className="py-3.5 px-4 border-r border-slate-200 font-bold text-slate-800">
                               {task ? task.product_name || "—" : "—"}
+                            </td>
+
+                            {/* Quantity */}
+                            <td className="py-3.5 px-3 border-r border-slate-200 text-center font-extrabold text-indigo-700 whitespace-nowrap">
+                              {task ? (getTaskQuantity(order, task) ?? "—") : "—"}
                             </td>
 
                             {/* Assigned By */}
@@ -649,6 +622,15 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
                                 </span>
                                 <span className="font-extrabold text-indigo-700 block">
                                   {formatDateOnly(task.completion_time)}
+                                </span>
+                              </div>
+
+                              <div className="col-span-2 border-t border-slate-100 pt-1">
+                                <span className="text-[9px] uppercase font-bold text-slate-400 block">
+                                  Quantity
+                                </span>
+                                <span className="font-extrabold text-indigo-700 block">
+                                  {getTaskQuantity(order, task) ?? "—"}
                                 </span>
                               </div>
                             </div>

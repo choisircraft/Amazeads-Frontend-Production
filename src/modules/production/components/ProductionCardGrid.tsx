@@ -3,8 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Eye, CheckCircle2, Search, RotateCcw } from "lucide-react";
 import { getProductionTasks, updateProductionTaskStatus } from "../services/productionTask.service";
-import { getCategories } from "@/modules/products/services/category.service";
-import { CATEGORY_IDS } from "@/constants/categories";
+import { getTaskQuantity } from "@/lib/departmentTask";
 import { useProductionStore } from "@/store/productionStore";
 import ProductionTaskDetailsModal from "./ProductionTaskDetailsModal";
 import Pagination from "@/components/ui/Pagination";
@@ -15,16 +14,10 @@ interface ProductionCardGridProps {
   activeStatusFilter: ProductionStatusFilterType;
 }
 
-const DEFAULT_CATEGORIES = [
-  { id: CATEGORY_IDS.CRYSTAL_WALL_ART || 4, category_name: "Crystal Wall Art" },
-  { id: CATEGORY_IDS.AMAZE_ADS || 5, category_name: "Amaze Ads" },
-];
-
 export default function ProductionCardGrid({ activeStatusFilter }: ProductionCardGridProps) {
   const selectedSubDept = useProductionStore((state) => state.selectedSubDept);
 
   const [orders, setOrders] = useState<DepartmentOrder[]>([]);
-  const [categories, setCategories] = useState<any[]>(DEFAULT_CATEGORIES);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -41,32 +34,6 @@ export default function ProductionCardGrid({ activeStatusFilter }: ProductionCar
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-
-  // Load Categories for dropdown
-  useEffect(() => {
-    getCategories()
-      .then((res: any) => {
-        const list = Array.isArray(res)
-          ? res
-          : Array.isArray(res?.data)
-          ? res.data
-          : Array.isArray(res?.items)
-          ? res.items
-          : Array.isArray(res?.results)
-          ? res.results
-          : [];
-
-        if (list.length > 0) {
-          setCategories(list);
-        } else {
-          setCategories(DEFAULT_CATEGORIES);
-        }
-      })
-      .catch((err) => {
-        console.error("Error loading categories, using defaults:", err);
-        setCategories(DEFAULT_CATEGORIES);
-      });
-  }, []);
 
   // Reset page when filter status changes
   useEffect(() => {
@@ -248,6 +215,7 @@ export default function ProductionCardGrid({ activeStatusFilter }: ProductionCar
                 <th className="py-3.5 px-4 border-r border-slate-200 w-[140px]">CUSTOMER NAME</th>
                 <th className="py-3.5 px-4 border-r border-slate-200 w-[120px]">CREATED BY</th>
                 <th className="py-3.5 px-4 border-r border-slate-200 min-w-[180px]">PRODUCT NAME</th>
+                <th className="py-3.5 px-3 border-r border-slate-200 w-[70px] text-center">QTY</th>
                 <th className="py-3.5 px-4 border-r border-slate-200 w-[140px]">ASSIGNED BY</th>
                 <th className="py-3.5 px-4 border-r border-slate-200 w-[130px]">ASSIGNED ON</th>
                 <th className="py-3.5 px-4 border-r border-slate-200 w-[130px]">TARGET DEADLINE</th>
@@ -258,13 +226,13 @@ export default function ProductionCardGrid({ activeStatusFilter }: ProductionCar
             <tbody className="divide-y divide-slate-200">
               {isLoading ? (
                 <tr>
-                  <td colSpan={9} className="text-center py-10 text-slate-500 font-semibold">
+                  <td colSpan={10} className="text-center py-10 text-slate-500 font-semibold">
                     Loading production tasks...
                   </td>
                 </tr>
               ) : orders.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="text-center py-12 text-slate-500 font-semibold">
+                  <td colSpan={10} className="text-center py-12 text-slate-500 font-semibold">
                     No tasks found matching your filter criteria.
                   </td>
                 </tr>
@@ -305,6 +273,10 @@ export default function ProductionCardGrid({ activeStatusFilter }: ProductionCar
 
                             <td className="py-3.5 px-4 border-r border-slate-200 font-bold text-slate-800">
                               {task ? task.product_name || "—" : "—"}
+                            </td>
+
+                            <td className="py-3.5 px-3 border-r border-slate-200 text-center font-extrabold text-indigo-700 whitespace-nowrap">
+                              {task ? (getTaskQuantity(order, task) ?? "—") : "—"}
                             </td>
 
                             <td className="py-3.5 px-4 border-r border-slate-200 font-semibold text-slate-700 capitalize whitespace-nowrap">
@@ -500,6 +472,15 @@ export default function ProductionCardGrid({ activeStatusFilter }: ProductionCar
                                 </span>
                                 <span className="font-semibold text-slate-700 block mt-0.5">
                                   {formatDateOnly(task.assigned_on)}
+                                </span>
+                              </div>
+
+                              <div>
+                                <span className="text-[9px] uppercase font-bold text-slate-400 block">
+                                  Quantity
+                                </span>
+                                <span className="font-extrabold text-indigo-700 block mt-0.5">
+                                  {getTaskQuantity(order, task) ?? "—"}
                                 </span>
                               </div>
 

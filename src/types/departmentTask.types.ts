@@ -29,6 +29,19 @@ export interface DepartmentTask {
   category_id?: number | null;
   category_name?: string | null;
   designing_status?: string | null;
+  quantity?: number | null;
+  qty?: number | null;
+  project_quantity?: number | null;
+  project?: DepartmentProject | null;
+}
+
+export interface DepartmentProject {
+  id?: number;
+  project_id?: number;
+  quantity?: number | null;
+  qty?: number | null;
+  project_name?: string | null;
+  product_name?: string | null;
 }
 
 export interface DepartmentOrder {
@@ -40,6 +53,7 @@ export interface DepartmentOrder {
   created_by?: number | null;
   order_created_by_name?: string | null;
   tasks?: DepartmentTask[];
+  projects?: DepartmentProject[];
 }
 
 export interface DepartmentTaskResponse {
