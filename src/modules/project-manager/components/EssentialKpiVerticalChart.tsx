@@ -24,7 +24,6 @@ interface EssentialKpiVerticalChartProps {
   errorMsg?: string;
   onRetry?: () => void;
   onSelectMetric?: (orderStatus: string, labelName: string) => void;
-  excludedOrderStatuses?: string[];
 }
 
 export default function EssentialKpiVerticalChart({
@@ -34,7 +33,6 @@ export default function EssentialKpiVerticalChart({
   errorMsg = "",
   onRetry,
   onSelectMetric,
-  excludedOrderStatuses = [],
 }: EssentialKpiVerticalChartProps) {
   if (isLoading) {
     return (
@@ -75,15 +73,7 @@ export default function EssentialKpiVerticalChart({
     );
   }
 
-  const allMetrics = [
-    {
-      name: "Not completed",
-      lines: ["Not", "completed"],
-      orderStatus: "Not Completed",
-      value: data?.total_not_completed_orders_count ?? 0,
-      color: "#3b82f6", // Blue
-      tooltipKind: "orders",
-    },
+  const metrics = [
     {
       name: "Overdue",
       lines: ["Overdue"],
@@ -106,14 +96,6 @@ export default function EssentialKpiVerticalChart({
       orderStatus: "Due Today Pending",
       value: data?.not_completed_orders_due_today_count ?? 0,
       color: "#f97316", // Orange
-      tooltipKind: "orders",
-    },
-    {
-      name: "To deliver",
-      lines: ["To", "deliver"],
-      orderStatus: "To Deliver",
-      value: data?.orders_to_deliver_count ?? 0,
-      color: "#10b981", // Emerald Green
       tooltipKind: "orders",
     },
     {
@@ -141,10 +123,6 @@ export default function EssentialKpiVerticalChart({
       tooltipKind: "projects",
     },
   ];
-
-  const metrics = excludedOrderStatuses.length > 0
-    ? allMetrics.filter((m) => !excludedOrderStatuses.includes(m.orderStatus))
-    : allMetrics;
 
   const rawMax = Math.max(...metrics.map((m) => m.value), 5);
   const count = metrics.length || 1;

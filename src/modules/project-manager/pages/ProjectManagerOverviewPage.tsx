@@ -1709,7 +1709,6 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
           fetchOrderStatus(filters);
         }
       }}
-      excludedOrderStatuses={isPM ? ["Not Completed", "To Deliver"] : undefined}
       onSelectMetric={(orderStatusKey, labelName) => {
         if (orderStatusKey === "Approval") {
           setCustomViewType("approval");
