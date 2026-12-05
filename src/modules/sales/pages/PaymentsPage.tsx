@@ -199,20 +199,6 @@ function PaymentsContent({ role }: { role?: UserRole }) {
           console.warn("Failed to fetch top due orders:", e);
           data = { items: [], pagination: { total_count: 0, total_pages: 1 } };
         }
-      } else if (activePaymentFilter === "Not Paid") {
-        // 🌟 ബാക്കെൻഡിൽ "Not Paid" ഓർഡറുകളുടെ സ്റ്റാറ്റസ് "Pending" എന്നാണ്
-        const fetchPending = async () => {
-          const params = { ...activeFilters, payment_status: "Pending" };
-          return effectiveRole === "sales"
-            ? await getOrdersList(params)
-            : await api.get(`/${effectiveRole}/orders`, { params }).then((r) => r.data);
-        };
-
-        try {
-          data = await fetchPending();
-        } catch {
-          data = { items: [], pagination: { total_count: 0, total_pages: 1 } };
-        }
       } else {
         if (activePaymentFilter !== "All") {
           activeFilters.payment_status = activePaymentFilter;

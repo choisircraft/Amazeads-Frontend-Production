@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Eye, Lock, Search, X } from "lucide-react";
+import { AlertTriangle, Eye, Lock, Search, X } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
 import { getDeliveredOrders } from "../services/order.service";
 import ViewOrderModal from "../components/ViewOrderModal";
@@ -39,6 +39,41 @@ export default function OrdersToClosePage() {
   const [selectedCloseOrder, setSelectedCloseOrder] = useState<any>(null);
   const [isViewOpen, setIsViewOpen] = useState(false);
   const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
+  const [paymentAlert, setPaymentAlert] = useState<{
+    isOpen: boolean;
+    orderNumber: string | null;
+    orderId: number | null;
+    paymentStatus: string;
+    balanceAmount: number;
+  }>({
+    isOpen: false,
+    orderNumber: null,
+    orderId: null,
+    paymentStatus: "",
+    balanceAmount: 0,
+  });
+
+  const handleCloseOrderClick = (order: {
+    id?: number;
+    order_number?: string | null;
+    payment_status?: string | null;
+    balance_amount?: number | null;
+  }) => {
+    const normalizedStatus = String(order?.payment_status || "").trim().toLowerCase();
+    if (normalizedStatus !== "paid") {
+      setPaymentAlert({
+        isOpen: true,
+        orderNumber: order?.order_number || null,
+        orderId: order?.id || null,
+        paymentStatus: order?.payment_status ? String(order.payment_status).trim() : "Not Paid",
+        balanceAmount: Number(order?.balance_amount || 0),
+      });
+      return;
+    }
+
+    setSelectedCloseOrder(order);
+    setIsCloseModalOpen(true);
+  };
 
   const fetchOrders = async () => {
     setIsLoading(true);
@@ -229,10 +264,7 @@ export default function OrdersToClosePage() {
 
                                     {/* 🌟 Close Order Action Button */}
                                     <button
-                                      onClick={() => {
-                                        setSelectedCloseOrder(order);
-                                        setIsCloseModalOpen(true);
-                                      }}
+                                      onClick={() => handleCloseOrderClick(order)}
                                       className="px-2.5 py-1 text-[11px] font-extrabold rounded-lg bg-purple-600 hover:bg-purple-700 text-white transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs"
                                       title="Close Order Record"
                                     >
@@ -287,6 +319,70 @@ export default function OrdersToClosePage() {
           fetchOrders(); // 🌟 സക്സസ് ആയി ക്ലോസ് ചെയ്ത ശേഷം റെക്കോർഡ് റിഫ്രഷ് ചെയ്ത് ലിസ്റ്റിൽ നിന്നും മാറ്റുന്നു
         }}
       />
+
+      {/* 🌟 Payment Status Alert Modal */}
+      {paymentAlert.isOpen && (
+        <div className="fixed inset-0 bg-slate-900/40 flex items-center justify-center z-[2500] p-4 animate-fade-in">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-100">
+            <div className="flex items-center justify-between px-5 py-4 border-b bg-rose-50/60">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="text-rose-600" size={18} />
+                <h3 className="font-extrabold text-slate-800 text-sm uppercase">Cannot Close Order</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPaymentAlert((prev) => ({ ...prev, isOpen: false }))}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                aria-label="Close alert"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-6 flex flex-col gap-4 text-center">
+              <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                <AlertTriangle size={24} />
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="font-extrabold text-slate-800 text-sm">
+                  Order #{paymentAlert.orderNumber || paymentAlert.orderId} is not fully paid
+                </h4>
+                <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-600">
+                  <span>Payment Status:</span>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider border ${
+                      paymentAlert.paymentStatus.toLowerCase() === "partial"
+                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                        : "bg-rose-50 text-rose-700 border-rose-200"
+                    }`}
+                  >
+                    {paymentAlert.paymentStatus}
+                  </span>
+                </div>
+                {paymentAlert.balanceAmount > 0 && (
+                  <p className="text-xs font-bold text-rose-600">
+                    Due Amount: ₹{paymentAlert.balanceAmount.toLocaleString("en-IN")}
+                  </p>
+                )}
+                <p className="text-xs text-slate-500 font-medium pt-1">
+                  Only orders with payment status <span className="font-bold text-emerald-700">Paid</span> can be closed.
+                </p>
+              </div>
+
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPaymentAlert((prev) => ({ ...prev, isOpen: false }))}
+                  className="px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition-colors"
+                >
+                  OK
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
