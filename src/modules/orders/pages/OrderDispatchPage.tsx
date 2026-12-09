@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Eye, X, Search } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Eye, X, Search, ArrowLeft } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
 import DateFilterDropdown, {
   DateFilterValue,
@@ -99,7 +101,29 @@ function getDelayStatusBadge(completionDateStr?: string | null, completedDateStr
   );
 }
 
-export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRole }) {
+function getTodayDateStr(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function isDispatchPendingQuery(searchParams: ReturnType<typeof useSearchParams>): boolean {
+  const filterVal = (searchParams.get("filter") || searchParams.get("status") || "").toLowerCase().trim();
+  return (
+    filterVal === "dispatch_pending" ||
+    filterVal === "dispatch-pending" ||
+    filterVal === "due today pending" ||
+    searchParams.get("dispatch_pending") === "true"
+  );
+}
+
+function OrderDispatchContent({ role = "project-manager" }: { role?: UserRole }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const fromOverview = searchParams.get("from") === "overview";
+  const dispatchPending = isDispatchPendingQuery(searchParams);
+
   const { selectedCategory } = useProjectManagerStore();
   const activeCategoryId = selectedCategory?.id || CATEGORY_IDS.CRYSTAL_WALL_ART;
 
@@ -122,7 +146,7 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
   }, [search]);
 
   const [completionDateFilter, setCompletionDateFilter] = useState<DateFilterValue>({
-    date: new Date().toISOString().split("T")[0],
+    date: getTodayDateStr(),
     from: "",
     to: "",
   });
@@ -135,21 +159,39 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
   const fetchOrders = async () => {
     setIsLoading(true);
     try {
-      const extraParams: Record<string, any> = {
-        ...buildDateRangeParams(
-          completionDateFilter,
-          "completion_date",
-          "completion_from_date",
-          "completion_to_date"
-        ),
-      };
+      const isTodaySingleDate =
+        !completionDateFilter.from &&
+        !completionDateFilter.to &&
+        completionDateFilter.date === getTodayDateStr();
+
+      const orderStatusParam = dispatchPending
+        ? isTodaySingleDate
+          ? "Due Today Pending"
+          : "Not Completed"
+        : "";
+
+      const extraParams: Record<string, string | number | boolean> = {};
+      if (!dispatchPending || !isTodaySingleDate) {
+        Object.assign(
+          extraParams,
+          buildDateRangeParams(
+            completionDateFilter,
+            "completion_date",
+            "completion_from_date",
+            "completion_to_date"
+          )
+        );
+      }
+      if (dispatchPending) {
+        extraParams.completion_date_asc = true;
+      }
       if (selectedStaffId) {
         extraParams.created_by = Number(selectedStaffId);
       }
       const data = await getPMOrdersWithDepartments(
         currentPage,
         5,
-        "",
+        orderStatusParam,
         "",
         undefined,
         role,
@@ -180,19 +222,44 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
 
   useEffect(() => {
     fetchOrders();
-  }, [currentPage, completionDateFilter, selectedCategory, debouncedSearch, selectedStaffId]);
+  }, [currentPage, completionDateFilter, selectedCategory, debouncedSearch, selectedStaffId, dispatchPending, role]);
 
   const handleCompletionDateFilter = (val: DateFilterValue) => {
     setCompletionDateFilter(val);
     setCurrentPage(1);
   };
 
+  const handleDispatchPendingToggle = (nextPending: boolean) => {
+    setCurrentPage(1);
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextPending) {
+      params.set("filter", "dispatch_pending");
+    } else {
+      params.delete("filter");
+      params.delete("dispatch_pending");
+      params.delete("status");
+    }
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+
   return (
     <div className={styles.container}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", marginBottom: "10px" }}>
-        <div>
-          <h1 className={styles.title}>Orders To Dispatch</h1>
-          <p className={styles.subtitle}>List of orders scheduled to be dispatched, filtered by completion date.</p>
+        <div className="flex items-center gap-3">
+          {fromOverview && (
+            <Link
+              href={`/${role}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all shadow-3xs cursor-pointer shrink-0"
+              title="Return to Overview"
+            >
+              <ArrowLeft size={14} /> Back to Overview
+            </Link>
+          )}
+          <div>
+            <h1 className={styles.title}>Orders To Dispatch</h1>
+            <p className={styles.subtitle}>List of orders scheduled to be dispatched, filtered by completion date.</p>
+          </div>
         </div>
       </div>
 
@@ -247,6 +314,25 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
             setCurrentPage(1);
           }}
         />
+
+        <div className="w-px h-4 bg-slate-200" />
+
+        <label
+          className={`inline-flex items-center gap-2 h-8 px-3 rounded-lg border text-xs font-bold cursor-pointer select-none transition-all ${
+            dispatchPending
+              ? "bg-orange-50 border-orange-300 text-orange-700 shadow-2xs"
+              : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-white hover:border-slate-300"
+          }`}
+          title="Show only pending (not completed) orders scheduled for dispatch"
+        >
+          <input
+            type="checkbox"
+            checked={dispatchPending}
+            onChange={(e) => handleDispatchPendingToggle(e.target.checked)}
+            className="w-3.5 h-3.5 accent-orange-600 rounded border-slate-300 cursor-pointer"
+          />
+          <span>Dispatch Pending</span>
+        </label>
       </div>
 
       <div className={styles.tableCard}>
@@ -271,7 +357,11 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
               {isLoading ? (
                 <tr><td colSpan={role === "project-manager" ? 11 : 10} style={{ textAlign: "center", padding: "20px" }}>Loading orders to dispatch...</td></tr>
               ) : orders.length === 0 ? (
-                <tr><td colSpan={role === "project-manager" ? 11 : 10} style={{ textAlign: "center", padding: "24px" }}>No orders scheduled for this date.</td></tr>
+                <tr>
+                  <td colSpan={role === "project-manager" ? 11 : 10} style={{ textAlign: "center", padding: "24px" }}>
+                    {dispatchPending ? "No pending dispatch orders scheduled for this date." : "No orders scheduled for this date."}
+                  </td>
+                </tr>
               ) : (
                 orders.map((order) => {
                   const projectsList = order.projects && order.projects.length > 0 ? order.projects : [null];
@@ -406,6 +496,14 @@ export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRol
 
       <ViewOrderModal isOpen={isViewOpen} orderId={selectedOrderId} role={role} onClose={() => setIsViewOpen(false)} />
     </div>
+  );
+}
+
+export function OrderDispatchPage({ role = "project-manager" }: { role?: UserRole }) {
+  return (
+    <React.Suspense fallback={<div className="p-8 text-center text-xs text-slate-500 font-semibold">Loading orders to dispatch...</div>}>
+      <OrderDispatchContent role={role} />
+    </React.Suspense>
   );
 }
 

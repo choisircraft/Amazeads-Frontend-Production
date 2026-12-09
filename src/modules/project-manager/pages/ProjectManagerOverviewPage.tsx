@@ -1724,6 +1724,14 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
           router.push(`${rolePrefix}/productfor-print`);
           return;
         }
+        if (orderStatusKey === "Due Today") {
+          router.push(`${rolePrefix}/order-dispatch?from=overview`);
+          return;
+        }
+        if (orderStatusKey === "Due Today Pending") {
+          router.push(`${rolePrefix}/order-dispatch?filter=dispatch_pending&from=overview`);
+          return;
+        }
         setCustomViewType("essential");
         setSelectedEssentialOrderStatus(orderStatusKey);
         setSelectedCustomLabel(labelName);
