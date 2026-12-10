@@ -15,6 +15,7 @@ export interface StaffTaskItem {
   completed_tasks: number;
   not_completed_tasks: number;
   not_accepted_tasks: number;
+  notaccepted_tasks?: number;
   in_progress_tasks?: number;
 }
 
@@ -40,17 +41,42 @@ export function getStaffDepartment(staff: StaffTaskItem): string {
 interface StaffTasksStackedChartProps {
   data: StaffTaskItem[];
   isLoading?: boolean;
+  onSelectStaffTask?: (staff: StaffTaskItem, taskStatus?: "In Progress" | "Not Accepted") => void;
 }
+
+const SEGMENT_META = {
+  inProgress: {
+    key: "inProgress" as const,
+    label: "In progress",
+    taskStatus: "In Progress" as const,
+    gradientNormal: "linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #d97706 100%)",
+    gradientHover: "linear-gradient(135deg, #fde68a 0%, #f59e0b 50%, #b45309 100%)",
+    shadowColor: "#92400e",
+    glowColor: "rgba(217, 119, 6, 0.38)",
+  },
+  notAccepted: {
+    key: "notAccepted" as const,
+    label: "Not accepted",
+    taskStatus: "Not Accepted" as const,
+    gradientNormal: "linear-gradient(135deg, #f87171 0%, #ef4444 55%, #dc2626 100%)",
+    gradientHover: "linear-gradient(135deg, #fca5a5 0%, #ef4444 50%, #b91c1c 100%)",
+    shadowColor: "#991b1b",
+    glowColor: "rgba(220, 38, 38, 0.38)",
+  },
+};
 
 export default function StaffTasksStackedChart({
   data,
   isLoading = false,
+  onSelectStaffTask,
 }: StaffTasksStackedChartProps) {
   const [hoveredInfo, setHoveredInfo] = useState<{
+    rowKey: string;
     staffName: string;
     department?: string;
-    label: string;
-    value: number;
+    inProgress: number;
+    notAccepted: number;
+    segment?: "inProgress" | "notAccepted";
     x: number;
     y: number;
   } | null>(null);
@@ -72,17 +98,15 @@ export default function StaffTasksStackedChart({
     );
   }
 
-  // Filter staff with > 0 total tasks and sort descending
+  // Filter staff with > 0 in-progress / not-accepted tasks and sort descending
   const activeStaff = data
     .map((s) => {
-      const completed = s.completed_tasks || 0;
-      const notCompleted = s.not_completed_tasks || 0;
-      const notAccepted = s.not_accepted_tasks || 0;
-      const total = completed + notCompleted + notAccepted;
+      const inProgress = s.in_progress_tasks ?? 0;
+      const notAccepted = s.not_accepted_tasks ?? s.notaccepted_tasks ?? 0;
+      const total = inProgress + notAccepted;
       return {
         ...s,
-        completed,
-        notCompleted,
+        inProgress,
         notAccepted,
         total,
       };
@@ -100,7 +124,7 @@ export default function StaffTasksStackedChart({
           Tasks by staff
         </h3>
         <p className="text-xs font-bold text-slate-400">
-          Completed, not completed and not accepted, per person
+          In progress and not accepted tasks, per person — click bar to view tasks
         </p>
       </div>
 
@@ -112,32 +136,66 @@ export default function StaffTasksStackedChart({
         /* Scrollable Roster Container */
         <div className="flex-1 overflow-y-auto pr-2 space-y-2.5 scrollbar-thin my-1">
           {activeStaff.map((staff) => {
-            const barWidthPercent = (staff.total / maxTotal) * 100;
-            const completedPct = (staff.completed / staff.total) * 100;
-            const notCompletedPct = (staff.notCompleted / staff.total) * 100;
-            const notAcceptedPct = (staff.notAccepted / staff.total) * 100;
+            const rowKey = String(staff.staff_id || staff.staff_name);
+            const rawWidthPercent = (staff.total / maxTotal) * 100;
             const staffDept = getStaffDepartment(staff);
 
+            const isRowHovered = hoveredInfo?.rowKey === rowKey;
+            const hoveredSegment = isRowHovered ? hoveredInfo?.segment : undefined;
+
+            const updateHover = (
+              e: React.MouseEvent<HTMLElement>,
+              segment?: "inProgress" | "notAccepted"
+            ) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setHoveredInfo({
+                rowKey,
+                staffName: staff.staff_name,
+                department: staffDept,
+                inProgress: staff.inProgress,
+                notAccepted: staff.notAccepted,
+                segment,
+                x: rect.left + rect.width / 2,
+                y: rect.top - 8,
+              });
+            };
+
+            const segments = [
+              {
+                ...SEGMENT_META.inProgress,
+                value: staff.inProgress,
+              },
+              {
+                ...SEGMENT_META.notAccepted,
+                value: staff.notAccepted,
+              },
+            ]
+              .filter((seg) => seg.value > 0)
+              .map((seg) => ({
+                ...seg,
+                minWidthPx: String(seg.value).length >= 3 ? 30 : 22,
+              }));
+
+            const minBarWidthPx = segments.reduce((sum, seg) => sum + seg.minWidthPx, 0);
+
             return (
-              <div key={staff.staff_id || staff.staff_name} className="flex items-center gap-3 group text-xs">
+              <div
+                key={rowKey}
+                className="flex items-center gap-3 group text-xs"
+                onMouseLeave={() => setHoveredInfo(null)}
+              >
                 {/* Staff Name & Department */}
-                <div
-                  className="w-28 sm:w-32 text-left shrink-0 cursor-default"
-                  title={`${staff.staff_name}${staffDept ? ` (${staffDept})` : ""}`}
-                  onMouseEnter={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    setHoveredInfo({
-                      staffName: staff.staff_name,
-                      department: staffDept,
-                      label: "Total Tasks",
-                      value: staff.total,
-                      x: rect.left + rect.width / 2,
-                      y: rect.top - 8,
-                    });
+                <button
+                  type="button"
+                  className="w-28 sm:w-32 text-left shrink-0 cursor-pointer bg-transparent border-0 p-0 focus:outline-none"
+                  title={`${staff.staff_name}${staffDept ? ` (${staffDept})` : ""} — View tasks`}
+                  onMouseEnter={(e) => updateHover(e)}
+                  onClick={() => {
+                    setHoveredInfo(null);
+                    onSelectStaffTask?.(staff);
                   }}
-                  onMouseLeave={() => setHoveredInfo(null)}
                 >
-                  <div className="font-extrabold text-slate-800 truncate text-xs">
+                  <div className="font-extrabold text-slate-800 group-hover:text-indigo-700 transition-colors truncate text-xs">
                     {staff.staff_name}
                   </div>
                   {staffDept && (
@@ -145,85 +203,77 @@ export default function StaffTasksStackedChart({
                       {staffDept}
                     </div>
                   )}
-                </div>
+                </button>
 
-                {/* Stacked Horizontal Bar */}
-                <div className="flex-1 bg-slate-50 h-5 rounded-xs overflow-hidden flex items-center">
+                {/* Stacked 3D Horizontal Bar */}
+                <div className="flex-1 bg-slate-100/80 h-6 rounded-md flex items-center px-0.5">
                   <div
-                    className="h-full flex rounded-xs overflow-hidden transition-all duration-300"
-                    style={{ width: `${Math.max(barWidthPercent, 3)}%` }}
+                    className="h-4.5 relative flex items-stretch transition-all duration-200"
+                    style={{
+                      width: `${Math.max(rawWidthPercent, 6)}%`,
+                      minWidth: `${minBarWidthPx}px`,
+                    }}
                   >
-                    {/* Completed (Emerald Green) */}
-                    {staff.completed > 0 && (
-                      <div
-                        style={{
-                          width: `${completedPct}%`,
-                          backgroundColor: "#10b981",
-                        }}
-                        title={`${staff.staff_name}${staffDept ? ` (${staffDept})` : ""} - Completed: ${staff.completed}`}
-                        className="h-full transition-opacity hover:opacity-85 cursor-pointer"
-                        onMouseEnter={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          setHoveredInfo({
-                            staffName: staff.staff_name,
-                            department: staffDept,
-                            label: "Completed",
-                            value: staff.completed,
-                            x: rect.left + rect.width / 2,
-                            y: rect.top - 8,
-                          });
-                        }}
-                        onMouseLeave={() => setHoveredInfo(null)}
-                      />
+                    {/* Subtle 3D rim at rest */}
+                    {!hoveredSegment && (
+                      <div className="absolute inset-0 translate-x-[2px] translate-y-[2px] rounded-md bg-slate-300/65 pointer-events-none" />
                     )}
 
-                    {/* Not completed (Amber Yellow) */}
-                    {staff.notCompleted > 0 && (
-                      <div
-                        style={{
-                          width: `${notCompletedPct}%`,
-                          backgroundColor: "#f59e0b",
-                        }}
-                        title={`${staff.staff_name}${staffDept ? ` (${staffDept})` : ""} - Not completed: ${staff.notCompleted}`}
-                        className="h-full transition-opacity hover:opacity-85 cursor-pointer"
-                        onMouseEnter={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          setHoveredInfo({
-                            staffName: staff.staff_name,
-                            department: staffDept,
-                            label: "Not completed",
-                            value: staff.notCompleted,
-                            x: rect.left + rect.width / 2,
-                            y: rect.top - 8,
-                          });
-                        }}
-                        onMouseLeave={() => setHoveredInfo(null)}
-                      />
-                    )}
+                    {segments.map((seg, segIdx) => {
+                      const isElevated = hoveredSegment === seg.key;
+                      const isDimmed = Boolean(hoveredSegment && !isElevated);
+                      const isFirst = segIdx === 0;
+                      const isLast = segIdx === segments.length - 1;
+                      const radiusClass = isElevated
+                        ? "rounded-[5px]"
+                        : isFirst && isLast
+                        ? "rounded-md"
+                        : isFirst
+                        ? "rounded-l-md"
+                        : isLast
+                        ? "rounded-r-md"
+                        : "";
 
-                    {/* Not accepted (Crimson Red) */}
-                    {staff.notAccepted > 0 && (
-                      <div
-                        style={{
-                          width: `${notAcceptedPct}%`,
-                          backgroundColor: "#ef4444",
-                        }}
-                        title={`${staff.staff_name}${staffDept ? ` (${staffDept})` : ""} - Not accepted: ${staff.notAccepted}`}
-                        className="h-full transition-opacity hover:opacity-85 cursor-pointer"
-                        onMouseEnter={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          setHoveredInfo({
-                            staffName: staff.staff_name,
-                            department: staffDept,
-                            label: "Not accepted",
-                            value: staff.notAccepted,
-                            x: rect.left + rect.width / 2,
-                            y: rect.top - 8,
-                          });
-                        }}
-                        onMouseLeave={() => setHoveredInfo(null)}
-                      />
-                    )}
+                      return (
+                        <button
+                          key={seg.key}
+                          type="button"
+                          onMouseEnter={(e) => updateHover(e, seg.key)}
+                          onClick={() => {
+                            setHoveredInfo(null);
+                            onSelectStaffTask?.(staff, seg.taskStatus);
+                          }}
+                          title={`${staff.staff_name}${staffDept ? ` (${staffDept})` : ""} - ${seg.label}: ${seg.value}`}
+                          className={`relative h-full border-0 p-0 m-0 flex items-center justify-center cursor-pointer focus:outline-none ${radiusClass}`}
+                          style={{
+                            flexGrow: seg.value,
+                            flexBasis: 0,
+                            minWidth: `${seg.minWidthPx}px`,
+                            background: isElevated ? seg.gradientHover : seg.gradientNormal,
+                            opacity: isDimmed ? 0.72 : 1,
+                            zIndex: isElevated ? 20 : 10,
+                            transform: isElevated ? "translateY(-1.5px) scaleY(1.18)" : "none",
+                            boxShadow: isElevated
+                              ? `2px 3px 0px ${seg.shadowColor}, 0 5px 10px ${seg.glowColor}`
+                              : undefined,
+                            outline: isElevated ? "1px solid rgba(255,255,255,0.78)" : undefined,
+                            outlineOffset: isElevated ? "-1px" : undefined,
+                            transition:
+                              "opacity 160ms ease, transform 160ms ease, box-shadow 160ms ease, background 160ms ease",
+                          }}
+                        >
+                          {/* Subtle 3D top specular sheen */}
+                          <span
+                            className={`pointer-events-none absolute top-[1px] left-1 right-1 rounded-full ${
+                              isElevated ? "h-[2px] bg-white/50" : "h-[1.5px] bg-white/25"
+                            }`}
+                          />
+                          <span className="relative z-10 text-[10px] font-black text-white pointer-events-none select-none leading-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)] px-0.5">
+                            {seg.value}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -235,7 +285,7 @@ export default function StaffTasksStackedChart({
       {/* Floating Hover Tooltip */}
       {hoveredInfo && (
         <div
-          className="fixed z-50 pointer-events-none bg-slate-900 text-white text-[11px] font-medium px-3 py-1.5 rounded-lg shadow-xl -translate-x-1/2 -translate-y-full border border-slate-700/80 flex flex-col gap-0.5"
+          className="fixed z-50 pointer-events-none bg-slate-900 text-white text-[11px] font-medium px-3 py-2 rounded-lg shadow-xl -translate-x-1/2 -translate-y-full border border-slate-700/80 flex flex-col gap-1"
           style={{ top: hoveredInfo.y, left: hoveredInfo.x }}
         >
           <div className="flex items-center gap-1.5">
@@ -246,9 +296,27 @@ export default function StaffTasksStackedChart({
               </span>
             )}
           </div>
-          <div className="text-[10px] text-slate-300">
-            <span>{hoveredInfo.label}: </span>
-            <span className="font-bold text-white">{hoveredInfo.value}</span>
+          <div className="flex items-center gap-2 text-[10px] text-slate-200">
+            <span
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${
+                hoveredInfo.segment === "inProgress"
+                  ? "bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/50"
+                  : ""
+              }`}
+            >
+              <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
+              In progress: <strong className="text-white">{hoveredInfo.inProgress}</strong>
+            </span>
+            <span
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${
+                hoveredInfo.segment === "notAccepted"
+                  ? "bg-red-500/25 text-red-200 ring-1 ring-red-400/50"
+                  : ""
+              }`}
+            >
+              <span className="w-2 h-2 rounded-full bg-red-500 inline-block" />
+              Not accepted: <strong className="text-white">{hoveredInfo.notAccepted}</strong>
+            </span>
           </div>
         </div>
       )}
@@ -256,12 +324,8 @@ export default function StaffTasksStackedChart({
       {/* Legend */}
       <div className="flex items-center gap-4 pt-2 border-t border-slate-100 text-xs font-black text-slate-600 shrink-0">
         <div className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded-xs inline-block" style={{ backgroundColor: "#10b981" }} />
-          <span>Completed</span>
-        </div>
-        <div className="flex items-center gap-1.5">
           <span className="w-3.5 h-3.5 rounded-xs inline-block" style={{ backgroundColor: "#f59e0b" }} />
-          <span>Not completed</span>
+          <span>In progress</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-3.5 h-3.5 rounded-xs inline-block" style={{ backgroundColor: "#ef4444" }} />

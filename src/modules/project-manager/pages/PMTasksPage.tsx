@@ -41,12 +41,21 @@ function normalizeTaskStatusParam(raw?: string | null): string {
   return "";
 }
 
+function normalizeStaffParam(raw?: string | null): string {
+  const val = (raw || "").trim();
+  return /^\d+$/.test(val) ? val : "";
+}
+
 function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
   const searchParams = useSearchParams();
   const fromOverview = searchParams.get("from") === "overview";
   const initialDept = normalizeDepartmentParam(
     searchParams.get("department_id") || searchParams.get("department") || searchParams.get("dept")
   );
+  const initialStaff = normalizeStaffParam(
+    searchParams.get("staff_id") || searchParams.get("staff")
+  );
+  const initialStaffName = (searchParams.get("staff_name") || "").trim();
   const initialStatus = normalizeTaskStatusParam(
     searchParams.get("task_status") || searchParams.get("status")
   );
@@ -66,13 +75,13 @@ function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
 
   // 🌟 Filter States
   const [deptFilter, setDeptFilter] = useState<string>(initialDept);
-  const [staffFilter, setStaffFilter] = useState<string>("");
+  const [staffFilter, setStaffFilter] = useState<string>(initialStaff);
   const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
   const [completionDate, setCompletionDate] = useState<string>("");
 
   // Custom Dropdown States & Refs
   const [isStaffDropdownOpen, setIsStaffDropdownOpen] = useState(false);
-  const [expandedDept, setExpandedDept] = useState<string | null>(null);
+  const [expandedDept, setExpandedDept] = useState<string | null>(initialDept || null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const DEPARTMENTS_CONFIG = [
@@ -101,9 +110,18 @@ function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
     });
   };
 
+  const resolveDeptIdFromRole = (roleName?: string): string | null => {
+    const r = (roleName || "").toLowerCase();
+    if (r === "designer" || r === "designing") return "1";
+    if (r === "operator" || r === "printing") return "2";
+    if (r === "production") return "3";
+    if (r === "logistics") return "4";
+    return null;
+  };
+
   const getSelectedStaffLabel = () => {
     if (staffFilter) {
-      const staff = staffList.find((s) => String(s.id) === staffFilter);
+      const staff = staffList.find((s) => String(s.id ?? s.staff_id) === staffFilter);
       if (staff) {
         let deptLabel = "";
         const role = (staff.role_name || "").toLowerCase();
@@ -115,6 +133,10 @@ function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
 
         return `${staff.staff_name || staff.username || staff.name} (${deptLabel})`;
       }
+      if (initialStaffName && staffFilter === initialStaff) {
+        return initialStaffName;
+      }
+      return `Staff #${staffFilter}`;
     }
     if (deptFilter) {
       const dept = DEPARTMENTS_CONFIG.find((d) => d.id === deptFilter);
@@ -277,7 +299,14 @@ function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
         {/* Custom Staff/Dept Dropdown */}
         <div ref={dropdownRef} className="relative select-none z-[100]">
           <div
-            onClick={() => setIsStaffDropdownOpen(!isStaffDropdownOpen)}
+            onClick={() => {
+              if (!isStaffDropdownOpen && !expandedDept && staffFilter) {
+                const selectedStaff = staffList.find((s) => String(s.id ?? s.staff_id) === staffFilter);
+                const autoDept = resolveDeptIdFromRole(selectedStaff?.role_name);
+                if (autoDept) setExpandedDept(autoDept);
+              }
+              setIsStaffDropdownOpen(!isStaffDropdownOpen);
+            }}
             className="flex items-center justify-between h-9 border border-slate-200 rounded-lg px-3 bg-white text-xs font-bold text-slate-800 cursor-pointer min-w-[200px]"
           >
             <div className="flex items-center gap-1.5 text-slate-650">
@@ -395,13 +424,14 @@ function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
                           <div className="px-3 py-1.5 text-[10px] text-slate-400 italic">No staff found</div>
                         ) : (
                           deptStaff.map((staff) => {
-                            const isSelected = staffFilter === String(staff.id);
+                            const staffIdStr = String(staff.id ?? staff.staff_id ?? "");
+                            const isSelected = staffFilter === staffIdStr;
                             return (
                               <div
-                                key={staff.id}
+                                key={staffIdStr}
                                 onClick={() => {
                                   setDeptFilter(dept.id);
-                                  setStaffFilter(String(staff.id));
+                                  setStaffFilter(staffIdStr);
                                   setCurrentPage(1);
                                   setIsStaffDropdownOpen(false);
                                 }}
@@ -409,7 +439,7 @@ function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
                                   isSelected ? "text-indigo-600 bg-indigo-50/90 font-extrabold" : "text-slate-700"
                                 }`}
                               >
-                                <span>{staff.staff_name || staff.username || staff.name || `Staff #${staff.id}`}</span>
+                                <span>{staff.staff_name || staff.username || staff.name || `Staff #${staffIdStr}`}</span>
                                 {isSelected && <span className="text-[10px] text-indigo-600 font-black">✓</span>}
                               </div>
                             );

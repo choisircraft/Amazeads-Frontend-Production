@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Eye, Calendar, RotateCcw, Edit3, Search, X } from "lucide-react";
-import Pagination from "@/components/ui/Pagination";
+import Pagination, { PaginationSummary, extractOrderProjectPagination } from "@/components/ui/Pagination";
 import DateFilterDropdown, { DateFilterValue } from "@/components/ui/DateFilterDropdown";
 import { useSalesStore } from "@/store/salesStore";
 import { CATEGORY_IDS } from "@/constants/categories";
@@ -17,8 +17,11 @@ export default function ProjectsToPrintPage() {
   const { selectedCategory } = useSalesStore();
   const [orders, setOrders] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [totalProjectsCount, setTotalProjectsCount] = useState(0);
+  const [pageProjectSize, setPageProjectSize] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
 
   // 🌟 ഡിഫോൾട്ട് ആയി ഇന്നത്തെ തീയതി (YYYY-MM-DD) ഫിൽട്ടറിനായി നൽകുന്നു
@@ -79,10 +82,14 @@ export default function ProjectsToPrintPage() {
       );
 
       const items = data.items || [];
+      const pagStats = extractOrderProjectPagination(data, 5);
 
       setOrders(items);
-      setTotalPages(data.pagination?.total_pages || 1);
-      setTotalCount(data.pagination?.total_count || items.length);
+      setPageSize(pagStats.pageSize);
+      setTotalPages(pagStats.totalPages);
+      setTotalCount(pagStats.totalCount);
+      setTotalProjectsCount(pagStats.totalProjectsCount);
+      setPageProjectSize(pagStats.pageProjectSize);
     } catch (err) {
       console.error("Error fetching print queue:", err);
     } finally {
@@ -420,13 +427,20 @@ export default function ProjectsToPrintPage() {
 
         {/* 🌟 Pagination Footer Row */}
         {!isLoading && orders.length > 0 && (
-          <div className={styles.paginationRow}>
-            <div className={styles.resultsText}>
-              Showing page <strong>{currentPage}</strong> of <strong>{totalPages}</strong> ({totalCount} orders)
-            </div>
+          <div className={`${styles.paginationRow} flex-wrap gap-3`}>
+            <PaginationSummary
+              className={styles.resultsText}
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalCount={totalCount}
+              secondaryLabel="Total Projects"
+              secondaryCount={totalProjectsCount}
+              pageSizeLabel="Page Project Size"
+              pageSizeCount={pageProjectSize}
+            />
             <Pagination
               total={totalCount}
-              limit={5}
+              limit={pageSize}
               activePage={currentPage}
               onPageChange={(page) => setCurrentPage(page)}
             />

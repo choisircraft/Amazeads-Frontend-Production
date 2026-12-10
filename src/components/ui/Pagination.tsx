@@ -10,6 +10,99 @@ interface PaginationProps {
   onPageChange?: (page: number) => void;
 }
 
+export interface OrderProjectPaginationStats {
+  pageSize: number;
+  totalPages: number;
+  totalCount: number;
+  totalProjectsCount: number;
+  pageProjectSize: number;
+}
+
+function readFiniteNumber(obj: Record<string, unknown> | undefined, key: string): number | undefined {
+  const val = obj?.[key];
+  return typeof val === "number" && Number.isFinite(val) ? val : undefined;
+}
+
+/** Extracts order-level pagination metadata and nested project counts from list API responses. */
+export function extractOrderProjectPagination(
+  data: Record<string, unknown> | null | undefined,
+  defaultPageSize: number = 5
+): OrderProjectPaginationStats {
+  const items = Array.isArray(data?.items) ? (data.items as Array<Record<string, unknown>>) : [];
+  const pag =
+    data?.pagination && typeof data.pagination === "object"
+      ? (data.pagination as Record<string, unknown>)
+      : undefined;
+
+  const fallbackProjectCount = items.reduce((sum, order) => {
+    if (Array.isArray(order?.projects)) return sum + order.projects.length;
+    if (Array.isArray(order?.tasks)) return sum + order.tasks.length;
+    return sum;
+  }, 0);
+
+  return {
+    pageSize: readFiniteNumber(pag, "page_size") ?? readFiniteNumber(data ?? undefined, "page_size") ?? defaultPageSize,
+    totalPages: readFiniteNumber(pag, "total_pages") ?? readFiniteNumber(data ?? undefined, "total_pages") ?? 1,
+    totalCount: readFiniteNumber(pag, "total_count") ?? readFiniteNumber(data ?? undefined, "total") ?? items.length,
+    totalProjectsCount:
+      readFiniteNumber(pag, "total_projects_count") ??
+      readFiniteNumber(data ?? undefined, "total_projects_count") ??
+      fallbackProjectCount,
+    pageProjectSize:
+      readFiniteNumber(pag, "page_project_size") ??
+      readFiniteNumber(data ?? undefined, "page_project_size") ??
+      fallbackProjectCount,
+  };
+}
+
+interface PaginationSummaryProps {
+  currentPage: number;
+  totalPages: number;
+  totalCount: number;
+  countUnit?: string;
+  secondaryLabel?: string;
+  secondaryCount?: number;
+  pageSizeLabel?: string;
+  pageSizeCount?: number;
+  className?: string;
+}
+
+/** Renders the bottom-left pagination summary and optional nested item totals/page sizes. */
+export function PaginationSummary({
+  currentPage,
+  totalPages,
+  totalCount,
+  countUnit = "orders",
+  secondaryLabel,
+  secondaryCount,
+  pageSizeLabel,
+  pageSizeCount,
+  className = "",
+}: PaginationSummaryProps) {
+  return (
+    <div className={`${className} flex flex-wrap items-center gap-x-3 gap-y-1.5`}>
+      <span>
+        Showing page <strong className="text-slate-900">{currentPage}</strong> of{" "}
+        <strong className="text-slate-900">{totalPages}</strong> ({totalCount} {countUnit})
+      </span>
+      {(secondaryLabel || pageSizeLabel) && (
+        <span className="inline-flex flex-wrap items-center gap-2 text-[11px] font-bold">
+          {secondaryLabel && secondaryCount !== undefined && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+              {secondaryLabel}: <strong className="font-black text-indigo-900">{secondaryCount}</strong>
+            </span>
+          )}
+          {pageSizeLabel && pageSizeCount !== undefined && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+              {pageSizeLabel}: <strong className="font-black text-slate-900">{pageSizeCount}</strong>
+            </span>
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function Pagination({ total, limit, activePage, onPageChange }: PaginationProps) {
   const totalPages = Math.ceil(total / limit);
 

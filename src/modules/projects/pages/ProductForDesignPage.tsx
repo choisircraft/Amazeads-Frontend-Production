@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Eye, Plus, Calendar, RotateCcw, Search, X, Check, ArrowLeft } from "lucide-react";
-import Pagination from "@/components/ui/Pagination";
+import Pagination, { PaginationSummary, extractOrderProjectPagination } from "@/components/ui/Pagination";
 import DateFilterDropdown, { DateFilterValue } from "@/components/ui/DateFilterDropdown";
 import { getProjectsForDesignList, UserRole } from "@/modules/project-manager/services/managerOrder.service";
 import { useProjectManagerStore } from "@/store/projectManagerStore";
@@ -26,8 +26,11 @@ function ProductForDesignContent({ role = "project-manager" }: { role?: UserRole
 
   const [orders, setOrders] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [totalProjectsCount, setTotalProjectsCount] = useState(0);
+  const [pageProjectSize, setPageProjectSize] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
 
   // 🌟 Search & Filter States
@@ -147,10 +150,14 @@ function ProductForDesignContent({ role = "project-manager" }: { role?: UserRole
         selectedStaffId ? Number(selectedStaffId) : undefined
       );
       const items = data.items || [];
+      const pagStats = extractOrderProjectPagination(data, 5);
 
       setOrders(sortByCompletionDate(items, isOrderDesignAssigned));
-      setTotalPages(data.pagination?.total_pages || 1);
-      setTotalCount(data.pagination?.total_count || items.length);
+      setPageSize(pagStats.pageSize);
+      setTotalPages(pagStats.totalPages);
+      setTotalCount(pagStats.totalCount);
+      setTotalProjectsCount(pagStats.totalProjectsCount);
+      setPageProjectSize(pagStats.pageProjectSize);
     } catch (err) {
       console.error("Error fetching PM Design queue:", err);
     } finally {
@@ -528,13 +535,20 @@ function ProductForDesignContent({ role = "project-manager" }: { role?: UserRole
         </div>
 
         {!isLoading && orders.length > 0 && (
-          <div className={styles.paginationRow}>
-            <div className={styles.resultsText}>
-              Showing page <strong>{currentPage}</strong> of <strong>{totalPages}</strong> ({totalCount} orders)
-            </div>
+          <div className={`${styles.paginationRow} flex-wrap gap-3`}>
+            <PaginationSummary
+              className={styles.resultsText}
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalCount={totalCount}
+              secondaryLabel="Total Projects"
+              secondaryCount={totalProjectsCount}
+              pageSizeLabel="Page Project Size"
+              pageSizeCount={pageProjectSize}
+            />
             <Pagination
               total={totalCount}
-              limit={5}
+              limit={pageSize}
               activePage={currentPage}
               onPageChange={(page) => setCurrentPage(page)}
             />

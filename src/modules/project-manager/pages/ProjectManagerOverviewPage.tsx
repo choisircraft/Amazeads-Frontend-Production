@@ -65,7 +65,7 @@ import {
   UserRole
 } from "../services/managerOrder.service";
 import PMTaskDetailsModal from "../components/PMTaskDetailsModal";
-import StaffTasksStackedChart from "../components/StaffTasksStackedChart";
+import StaffTasksStackedChart, { StaffTaskItem } from "../components/StaffTasksStackedChart";
 import EssentialKpiVerticalChart, { EssentialKpiData } from "../components/EssentialKpiVerticalChart";
 import { getRoles } from "@/modules/admin/services/staff.service";
 import { useProjectManagerStore } from "@/store/projectManagerStore";
@@ -240,6 +240,7 @@ interface StaffWiseTaskItem {
   role_name?: string;
   total_assigned_tasks: number;
   not_accepted_tasks: number;
+  notaccepted_tasks?: number;
   in_progress_tasks: number;
   completed_tasks: number;
   not_completed_tasks: number;
@@ -1571,6 +1572,23 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
     router.push(`${rolePrefix}/tasks?${params.toString()}`);
   };
 
+  const openStaffTaskView = (staff: StaffTaskItem, taskStatus?: "In Progress" | "Not Accepted") => {
+    if (!staff.staff_id) return;
+    const params = new URLSearchParams({
+      staff_id: String(staff.staff_id),
+      from: "overview",
+    });
+    if (staff.staff_name) {
+      params.set("staff_name", staff.staff_name);
+    }
+    if (taskStatus === "In Progress") {
+      params.set("task_status", "In Progress");
+    } else if (taskStatus === "Not Accepted") {
+      params.set("task_status", "Assigned");
+    }
+    router.push(`${rolePrefix}/tasks?${params.toString()}`);
+  };
+
   const departmentTasksCard = (
     <div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-2xs space-y-2 min-h-[350px] sm:min-h-[370px] flex flex-col relative">
       <div className="flex flex-col gap-0.5 border-b border-slate-100 pb-2">
@@ -2516,6 +2534,7 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
         <StaffTasksStackedChart
           data={staffKpi.data}
           isLoading={staffKpi.loading}
+          onSelectStaffTask={openStaffTaskView}
         />
       </div>
     </div>
