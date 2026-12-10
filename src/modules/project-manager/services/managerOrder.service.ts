@@ -454,7 +454,7 @@ export async function getProjectManagerProjectsTodayKpi(
   if (categoryId) {
     params.category_id = categoryId;
   }
-  const response = await api.get<ProjectsTodayKpiResponse>(`/${role}/sales-kpi/projects-today`, { params });
+  const response = await api.get<ProjectsTodayKpiResponse>(`/${role}/sales-kpi-cards/projects-today`, { params });
   return response.data;
 }
 
