@@ -252,6 +252,7 @@ interface DeptStats {
   inProgress: number;
   completed: number;
   notCompleted: number;
+  notAccepted: number;
   apiName: string;
 }
 
@@ -403,6 +404,16 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
     subDepts: []
   });
 
+  const [deptHoveredInfo, setDeptHoveredInfo] = useState<{
+    department: string;
+    notCompleted: number;
+    inProgress: number;
+    notAccepted: number;
+    segment?: "inProgress" | "notAccepted";
+    x: number;
+    y: number;
+  } | null>(null);
+
   // Staff Table Sorting / Filtering
   const [mounted, setMounted] = useState<boolean>(false);
   const [staffSearch, setStaffSearch] = useState<string>("");
@@ -466,6 +477,8 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
         };
         if (selectedDeptTaskStatus === "In Progress") {
           filters.task_status = "In Progress";
+        } else if (selectedDeptTaskStatus === "Not Accepted") {
+          filters.task_status = "Assigned";
         }
         data = await getPMTasksMasterList(customCurrentPage, 5, filters, role);
       } else if (customViewType === "approval") {
@@ -603,49 +616,28 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
         getProjectManagerLogisticsTasks(filters, role).catch(() => null)
       ]);
 
-      const design = extractData(designRes);
-      const printing = extractData(printingRes);
-      const production = extractData(productionRes);
-      const logistics = extractData(logisticsRes);
-
-      const formatted: DeptStats[] = [
-        {
-          department: "Design",
-          departmentId: 1,
-          assigned: design?.total_assigned_tasks ?? 0,
-          inProgress: design?.in_progress_tasks ?? 0,
-          completed: design?.completed_tasks ?? 0,
-          notCompleted: design?.not_completed_tasks ?? 0,
-          apiName: "design"
-        },
-        {
-          department: "Printing",
-          departmentId: 2,
-          assigned: printing?.total_assigned_tasks ?? 0,
-          inProgress: printing?.in_progress_tasks ?? 0,
-          completed: printing?.completed_tasks ?? 0,
-          notCompleted: printing?.not_completed_tasks ?? 0,
-          apiName: "printing"
-        },
-        {
-          department: "Production",
-          departmentId: 3,
-          assigned: production?.total_assigned_tasks ?? 0,
-          inProgress: production?.in_progress_tasks ?? 0,
-          completed: production?.completed_tasks ?? 0,
-          notCompleted: production?.not_completed_tasks ?? 0,
-          apiName: "production"
-        },
-        {
-          department: "Logistics",
-          departmentId: 4,
-          assigned: logistics?.total_assigned_tasks ?? 0,
-          inProgress: logistics?.in_progress_tasks ?? 0,
-          completed: logistics?.completed_tasks ?? 0,
-          notCompleted: logistics?.not_completed_tasks ?? 0,
-          apiName: "logistics"
-        }
+      const deptConfigs = [
+        { department: "Design", departmentId: 1, apiName: "design", raw: extractData(designRes) },
+        { department: "Printing", departmentId: 2, apiName: "printing", raw: extractData(printingRes) },
+        { department: "Production", departmentId: 3, apiName: "production", raw: extractData(productionRes) },
+        { department: "Logistics", departmentId: 4, apiName: "logistics", raw: extractData(logisticsRes) },
       ];
+
+      const formatted: DeptStats[] = deptConfigs.map(({ department, departmentId, apiName, raw }) => {
+        const inProgress = raw?.in_progress_tasks ?? 0;
+        const notAccepted = raw?.not_accepted_tasks ?? raw?.notaccepted_tasks ?? 0;
+        const notCompleted = raw?.not_completed_tasks ?? inProgress + notAccepted;
+        return {
+          department,
+          departmentId,
+          assigned: raw?.total_assigned_tasks ?? 0,
+          inProgress,
+          completed: raw?.completed_tasks ?? 0,
+          notCompleted,
+          notAccepted,
+          apiName,
+        };
+      });
 
       setDepartmentKpi({ loading: false, error: null, data: formatted });
     } catch {
@@ -1560,14 +1552,33 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
     );
   }
 
+  const deptChartMax = Math.max(
+    ...departmentKpi.data.map((d) => Math.max(d.notCompleted, d.inProgress + d.notAccepted)),
+    5
+  );
+
+  const openDepartmentTaskView = (item: DeptStats, taskStatus?: "In Progress" | "Not Accepted") => {
+    const params = new URLSearchParams({
+      department_id: String(item.departmentId),
+      from: "overview",
+    });
+    if (taskStatus === "In Progress") {
+      params.set("task_status", "In Progress");
+    } else if (taskStatus === "Not Accepted") {
+      params.set("task_status", "Assigned");
+    }
+    setDeptHoveredInfo(null);
+    router.push(`${rolePrefix}/tasks?${params.toString()}`);
+  };
+
   const departmentTasksCard = (
-    <div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-2xs space-y-2 min-h-[350px] sm:min-h-[370px] flex flex-col">
+    <div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-2xs space-y-2 min-h-[350px] sm:min-h-[370px] flex flex-col relative">
       <div className="flex flex-col gap-0.5 border-b border-slate-100 pb-2">
         <h3 className="text-lg font-extrabold text-slate-900 tracking-tight">
           Department-wise tasks
         </h3>
         <p className="text-xs font-semibold text-slate-400">
-          Task breakdown by department — click bar to view tasks
+          Not completed tasks (In progress + Not accepted) — click segment to view tasks
         </p>
       </div>
 
@@ -1583,11 +1594,54 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
         <>
           <div className="w-full flex-1 relative">
             <svg viewBox="0 0 520 260" preserveAspectRatio="none" className="w-full h-full overflow-visible select-none">
+              <defs>
+                <linearGradient id="dept-notaccepted-grad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#f87171" />
+                  <stop offset="55%" stopColor="#ef4444" />
+                  <stop offset="100%" stopColor="#dc2626" />
+                </linearGradient>
+                <linearGradient id="dept-notaccepted-hover-grad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#fca5a5" />
+                  <stop offset="50%" stopColor="#ef4444" />
+                  <stop offset="100%" stopColor="#b91c1c" />
+                </linearGradient>
+                <linearGradient id="dept-inprogress-grad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#fbbf24" />
+                  <stop offset="55%" stopColor="#f59e0b" />
+                  <stop offset="100%" stopColor="#d97706" />
+                </linearGradient>
+                <linearGradient id="dept-inprogress-hover-grad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#fde68a" />
+                  <stop offset="50%" stopColor="#f59e0b" />
+                  <stop offset="100%" stopColor="#b45309" />
+                </linearGradient>
+                {departmentKpi.data.map((item, grpIdx) => {
+                  const slotWidth = 462 / (departmentKpi.data.length || 1);
+                  const slotCenter = 38 + (grpIdx + 0.5) * slotWidth;
+                  const barWidth = 48;
+                  const barX = slotCenter - barWidth / 2;
+                  const totalCount = Math.max(item.notCompleted, item.inProgress + item.notAccepted);
+                  const totalHeight = deptChartMax > 0 && totalCount > 0
+                    ? Math.max((totalCount / deptChartMax) * 170, 6)
+                    : 0;
+
+                  return (
+                    <clipPath key={`clip-${item.department}`} id={`dept-not-completed-clip-${grpIdx}`}>
+                      <rect
+                        x={barX}
+                        y={195 - totalHeight}
+                        width={barWidth}
+                        height={totalHeight}
+                        rx="6"
+                      />
+                    </clipPath>
+                  );
+                })}
+              </defs>
+
               {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
                 const y = 195 - ratio * 170;
-                const allVals = departmentKpi.data.flatMap(d => [d.assigned, d.inProgress]);
-                const maxLimit = Math.max(...allVals, 14);
-                const gridVal = Math.round(ratio * maxLimit);
+                const gridVal = Math.round(ratio * deptChartMax);
 
                 return (
                   <g key={ratio} className="opacity-40">
@@ -1598,83 +1652,213 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
               })}
 
               {departmentKpi.data.map((item, grpIdx) => {
-                const xStart = 60 + grpIdx * 120;
-                const allVals = departmentKpi.data.flatMap(d => [d.assigned, d.inProgress]);
-                const maxLimit = Math.max(...allVals, 14);
+                const slotWidth = 462 / (departmentKpi.data.length || 1);
+                const slotCenter = 38 + (grpIdx + 0.5) * slotWidth;
+                const barWidth = 48;
+                const barX = slotCenter - barWidth / 2;
 
-                const assignedHeight = maxLimit > 0 ? (item.assigned / maxLimit) * 170 : 0;
-                const assignedY = 195 - assignedHeight;
+                const totalCount = Math.max(item.notCompleted, item.inProgress + item.notAccepted);
+                const totalHeight = deptChartMax > 0 && totalCount > 0
+                  ? Math.max((totalCount / deptChartMax) * 170, 6)
+                  : 0;
+                const barTopY = 195 - totalHeight;
 
-                const inProgressHeight = maxLimit > 0 ? (item.inProgress / maxLimit) * 170 : 0;
+                const segmentSum = item.inProgress + item.notAccepted;
+                let inProgressHeight = 0;
+                let notAcceptedHeight = 0;
+                if (totalHeight > 0 && segmentSum > 0) {
+                  if (item.inProgress > 0 && item.notAccepted > 0) {
+                    const rawInProg = (item.inProgress / segmentSum) * totalHeight;
+                    inProgressHeight = Math.min(Math.max(rawInProg, 4), Math.max(totalHeight - 4, 4));
+                    notAcceptedHeight = Math.max(totalHeight - inProgressHeight, 0);
+                  } else if (item.inProgress > 0) {
+                    inProgressHeight = totalHeight;
+                  } else {
+                    notAcceptedHeight = totalHeight;
+                  }
+                }
                 const inProgressY = 195 - inProgressHeight;
+                const notAcceptedY = barTopY;
+
+                const isDeptHovered = deptHoveredInfo?.department === item.department;
+                const hoveredSegment = isDeptHovered ? deptHoveredInfo?.segment : undefined;
+                const isNotAcceptedHovered = hoveredSegment === "notAccepted";
+                const isInProgressHovered = hoveredSegment === "inProgress";
+
+                const updateHoverInfo = (
+                  e: React.MouseEvent<SVGGElement>,
+                  segment?: "inProgress" | "notAccepted"
+                ) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setDeptHoveredInfo({
+                    department: item.department,
+                    notCompleted: item.notCompleted,
+                    inProgress: item.inProgress,
+                    notAccepted: item.notAccepted,
+                    segment,
+                    x: rect.left + rect.width / 2,
+                    y: rect.top - 8,
+                  });
+                };
+
+                const segmentMeta = {
+                  notAccepted: {
+                    y: notAcceptedY,
+                    height: notAcceptedHeight,
+                    value: item.notAccepted,
+                    taskStatus: "Not Accepted" as const,
+                    shadowColor: "#991b1b",
+                    glowColor: "rgba(220, 38, 38, 0.38)",
+                    fillNormal: "url(#dept-notaccepted-grad)",
+                    fillHover: "url(#dept-notaccepted-hover-grad)",
+                    sheenOpacity: 0.45,
+                  },
+                  inProgress: {
+                    y: inProgressY,
+                    height: inProgressHeight,
+                    value: item.inProgress,
+                    taskStatus: "In Progress" as const,
+                    shadowColor: "#92400e",
+                    glowColor: "rgba(217, 119, 6, 0.38)",
+                    fillNormal: "url(#dept-inprogress-grad)",
+                    fillHover: "url(#dept-inprogress-hover-grad)",
+                    sheenOpacity: 0.5,
+                  },
+                };
+
+                const renderSegment = (segmentKey: "notAccepted" | "inProgress", elevated: boolean) => {
+                  const cfg = segmentMeta[segmentKey];
+                  if (cfg.height <= 0) return null;
+
+                  const segX = elevated ? barX - 2.5 : barX;
+                  const segY = elevated ? cfg.y - 2 : cfg.y;
+                  const segW = elevated ? barWidth + 5 : barWidth;
+                  const segH = elevated ? cfg.height + 2 : cfg.height;
+                  const dimmed = Boolean(hoveredSegment && !elevated);
+
+                  return (
+                    <g
+                      key={segmentKey}
+                      className="cursor-pointer"
+                      style={{
+                        opacity: dimmed ? 0.72 : 1,
+                        filter: elevated ? `drop-shadow(0px 5px 8px ${cfg.glowColor})` : undefined,
+                        transition: "opacity 160ms ease, filter 160ms ease",
+                      }}
+                      onMouseEnter={(e) => updateHoverInfo(e, segmentKey)}
+                      onClick={() => openDepartmentTaskView(item, cfg.taskStatus)}
+                    >
+                      {elevated && (
+                        <rect
+                          x={segX + 3}
+                          y={segY + 3}
+                          width={segW}
+                          height={segH}
+                          fill={cfg.shadowColor}
+                          rx="5"
+                        />
+                      )}
+                      <rect
+                        x={segX}
+                        y={segY}
+                        width={segW}
+                        height={segH}
+                        fill={elevated ? cfg.fillHover : cfg.fillNormal}
+                        rx={elevated ? "5" : undefined}
+                        stroke={elevated ? "rgba(255,255,255,0.75)" : undefined}
+                        strokeWidth={elevated ? "1.2" : undefined}
+                      />
+                      {elevated && segH >= 6 && (
+                        <rect
+                          x={segX + 3}
+                          y={segY + 1.5}
+                          width={segW - 6}
+                          height={2}
+                          fill={`rgba(255,255,255,${cfg.sheenOpacity})`}
+                          rx="1"
+                          className="pointer-events-none"
+                        />
+                      )}
+                      {cfg.height >= 18 && (
+                        <text
+                          x={slotCenter}
+                          y={segY + segH / 2 + 4}
+                          textAnchor="middle"
+                          className="text-[11px] font-black fill-white pointer-events-none"
+                        >
+                          {cfg.value}
+                        </text>
+                      )}
+                    </g>
+                  );
+                };
 
                 return (
-                  <g key={item.department}>
-                    {/* Assigned bar group */}
-                    <g
-                      className="group/assigned cursor-pointer"
-                      onClick={() => {
-                        setCustomViewOrders([]);
-                        setIsCustomLoading(true);
-                        setCustomViewType("department_tasks");
-                        setSelectedDeptId(item.departmentId);
-                        setSelectedDeptName(item.department);
-                        setSelectedDeptTaskStatus("Assigned");
-                        setSelectedCustomLabel(`${item.department} — Assigned Tasks`);
-                        setCustomCurrentPage(1);
-                      }}
-                    >
-                      <title>{`Click to view ${item.department} assigned tasks (${item.assigned})`}</title>
-                      <rect
-                        x={xStart}
-                        y={assignedY}
-                        width={34}
-                        height={Math.max(assignedHeight, 2)}
-                        fill="#6366f1"
-                        rx="5"
-                        className="transition-all duration-300 group-hover/assigned:opacity-80"
-                      />
-                      {item.assigned > 0 && (
-                        <text x={xStart + 17} y={assignedY - 7} textAnchor="middle" className="text-[14px] font-black fill-slate-900 group-hover/assigned:fill-indigo-600 transition-colors">
-                          {item.assigned}
-                        </text>
-                      )}
-                    </g>
+                  <g
+                    key={item.department}
+                    onMouseLeave={() => setDeptHoveredInfo(null)}
+                  >
+                    <title>{`${item.department} — Not completed: ${item.notCompleted} (In progress: ${item.inProgress}, Not accepted: ${item.notAccepted})`}</title>
 
-                    {/* In progress bar group */}
-                    <g
-                      className="group/progress cursor-pointer"
-                      onClick={() => {
-                        setCustomViewOrders([]);
-                        setIsCustomLoading(true);
-                        setCustomViewType("department_tasks");
-                        setSelectedDeptId(item.departmentId);
-                        setSelectedDeptName(item.department);
-                        setSelectedDeptTaskStatus("In Progress");
-                        setSelectedCustomLabel(`${item.department} — In Progress Tasks`);
-                        setCustomCurrentPage(1);
-                      }}
-                    >
-                      <title>{`Click to view ${item.department} in progress tasks (${item.inProgress})`}</title>
+                    {totalHeight === 0 ? (
                       <rect
-                        x={xStart + 40}
-                        y={inProgressY}
-                        width={34}
-                        height={Math.max(inProgressHeight, 2)}
-                        fill="#f59e0b"
-                        rx="5"
-                        className="transition-all duration-300 group-hover/progress:opacity-80"
+                        x={barX}
+                        y={191}
+                        width={barWidth}
+                        height={4}
+                        fill="#e2e8f0"
+                        rx="2"
+                        onMouseEnter={(e) => updateHoverInfo(e)}
                       />
-                      {item.inProgress > 0 && (
-                        <text x={xStart + 57} y={inProgressY - 7} textAnchor="middle" className="text-[14px] font-black fill-slate-900 group-hover/progress:fill-amber-600 transition-colors">
-                          {item.inProgress}
-                        </text>
-                      )}
-                    </g>
+                    ) : segmentSum === 0 ? (
+                      <rect
+                        x={barX}
+                        y={barTopY}
+                        width={barWidth}
+                        height={totalHeight}
+                        fill="#94a3b8"
+                        rx="6"
+                        className="cursor-pointer transition-opacity duration-200 hover:opacity-85"
+                        onMouseEnter={(e) => updateHoverInfo(e)}
+                        onClick={() => openDepartmentTaskView(item)}
+                      />
+                    ) : (
+                      <>
+                        {/* Subtle 3D side/back rim at rest */}
+                        {!hoveredSegment && (
+                          <rect
+                            x={barX + 2}
+                            y={barTopY + 2}
+                            width={barWidth}
+                            height={totalHeight}
+                            fill="#cbd5e1"
+                            opacity="0.45"
+                            rx="6"
+                          />
+                        )}
+                        <g clipPath={`url(#dept-not-completed-clip-${grpIdx})`}>
+                          {!isNotAcceptedHovered && renderSegment("notAccepted", false)}
+                          {!isInProgressHovered && renderSegment("inProgress", false)}
+                        </g>
+                        {/* Render hovered segment above clipPath for subtle 3D elevation */}
+                        {isNotAcceptedHovered && renderSegment("notAccepted", true)}
+                        {isInProgressHovered && renderSegment("inProgress", true)}
+                      </>
+                    )}
+
+                    {/* Total not_completed_tasks count above bar */}
+                    <text
+                      x={slotCenter}
+                      y={totalHeight > 0 ? barTopY - 8 : 184}
+                      textAnchor="middle"
+                      className="text-[13.5px] font-black fill-slate-900"
+                    >
+                      {item.notCompleted}
+                    </text>
 
                     <text
-                      x={xStart + 37}
-                      y="212"
+                      x={slotCenter}
+                      y="214"
                       textAnchor="middle"
                       className="text-[13.5px] font-extrabold fill-slate-700"
                     >
@@ -1686,15 +1870,52 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
 
               <line x1="38" y1="195" x2="500" y2="195" stroke="#94a3b8" strokeWidth="1.5" />
             </svg>
+
+            {deptHoveredInfo && (
+              <div
+                className="fixed z-50 pointer-events-none bg-slate-900 text-white text-[11px] font-medium px-3 py-2 rounded-lg shadow-xl -translate-x-1/2 -translate-y-full border border-slate-700/80 flex flex-col gap-1"
+                style={{ top: deptHoveredInfo.y, left: deptHoveredInfo.x }}
+              >
+                <div className="font-extrabold text-white flex items-center justify-between gap-3">
+                  <span>{deptHoveredInfo.department}</span>
+                  <span className="text-slate-300">Not completed: <strong className="text-white">{deptHoveredInfo.notCompleted}</strong></span>
+                </div>
+                <div className="flex items-center gap-2 text-[10px] text-slate-200">
+                  <span
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${
+                      deptHoveredInfo.segment === "inProgress"
+                        ? "bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/50"
+                        : ""
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
+                    In progress: <strong className="text-white">{deptHoveredInfo.inProgress}</strong>
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${
+                      deptHoveredInfo.segment === "notAccepted"
+                        ? "bg-red-500/25 text-red-200 ring-1 ring-red-400/50"
+                        : ""
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-red-500 inline-block" />
+                    Not accepted: <strong className="text-white">{deptHoveredInfo.notAccepted}</strong>
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
-          <div className="flex items-center gap-4 pt-2 border-t border-slate-100 text-sm font-black text-slate-600">
-            <div className="flex items-center gap-1.5">
-              <span className="w-3.5 h-3.5 rounded-full bg-indigo-500 block" /> Assigned
+          <div className="flex items-center justify-between gap-4 pt-2 border-t border-slate-100 text-xs font-black text-slate-600 flex-wrap">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-1.5">
+                <span className="w-3.5 h-3.5 rounded-xs inline-block" style={{ backgroundColor: "#f59e0b" }} /> In progress
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-3.5 h-3.5 rounded-xs inline-block" style={{ backgroundColor: "#ef4444" }} /> Not accepted
+              </div>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-3.5 h-3.5 rounded-full bg-amber-500 block" /> In progress
-            </div>
+            <span className="text-[11px] font-bold text-slate-400">Bar total = Not completed</span>
           </div>
         </>
       )}

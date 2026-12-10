@@ -335,15 +335,42 @@ export async function updateProjectDepartmentAssignments(projectId: number, payl
   return response.data;
 }
 
+export interface PMTaskOrderGroup {
+  order_id?: number;
+  id?: number;
+  order_number?: string;
+  tasks?: Array<Record<string, unknown>>;
+  [key: string]: unknown;
+}
+
+export interface PMTasksMasterListResponse {
+  items?: PMTaskOrderGroup[];
+  total?: number;
+  page?: number;
+  page_size?: number;
+  total_pages?: number;
+  projects_total_count?: number;
+  projects_page_size?: number;
+  pagination?: {
+    page?: number;
+    page_size?: number;
+    total_count?: number;
+    total_pages?: number;
+    projects_total_count?: number;
+    projects_page_size?: number;
+  };
+  [key: string]: unknown;
+}
+
 // 21. PM Master Tasks List with Filters (/project-manager/tasks/)
 export async function getPMTasksMasterList(
   page: number = 1,
   pageSize: number = 5,
   filters: any = {},
   role: UserRole = "project-manager"
-): Promise<any> {
+): Promise<PMTasksMasterListResponse> {
   const params: any = { page, page_size: pageSize, ...filters };
-  const response = await api.get(`/${role}/tasks/`, { params });
+  const response = await api.get<PMTasksMasterListResponse>(`/${role}/tasks/`, { params });
   return response.data;
 }
 

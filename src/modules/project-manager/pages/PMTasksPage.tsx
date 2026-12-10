@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
-import { Eye, Filter, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft, Eye, Filter, RotateCcw } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
 import {
   getPMTasksMasterList,
@@ -22,21 +24,50 @@ const TASK_STATUS_TABS = [
   { label: "Completed", value: "Completed", dot: "#22c55e", activeBg: "#dcfce7", activeColor: "#166534", activeBorder: "#86efac" },
 ];
 
-export default function PMTasksPage({ role = "project-manager" }: { role?: UserRole }) {
+function normalizeDepartmentParam(raw?: string | null): string {
+  const val = (raw || "").toLowerCase().trim();
+  if (val === "1" || val === "design" || val === "designing") return "1";
+  if (val === "2" || val === "print" || val === "printing") return "2";
+  if (val === "3" || val === "production") return "3";
+  if (val === "4" || val === "logistics") return "4";
+  return "";
+}
+
+function normalizeTaskStatusParam(raw?: string | null): string {
+  const val = (raw || "").toLowerCase().trim();
+  if (val === "in progress" || val === "in_progress" || val === "in-progress") return "In Progress";
+  if (val === "assigned" || val === "not accepted" || val === "not_accepted" || val === "not-accepted") return "Assigned";
+  if (val === "completed") return "Completed";
+  return "";
+}
+
+function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
+  const searchParams = useSearchParams();
+  const fromOverview = searchParams.get("from") === "overview";
+  const initialDept = normalizeDepartmentParam(
+    searchParams.get("department_id") || searchParams.get("department") || searchParams.get("dept")
+  );
+  const initialStatus = normalizeTaskStatusParam(
+    searchParams.get("task_status") || searchParams.get("status")
+  );
+
   const { selectedCategory } = useProjectManagerStore();
   const activeCategoryId = selectedCategory?.id || CATEGORY_IDS.CRYSTAL_WALL_ART;
 
   const [orders, setOrders] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [totalTasksCount, setTotalTasksCount] = useState(0);
+  const [taskSize, setTaskSize] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
 
   // 🌟 Filter States
-  const [deptFilter, setDeptFilter] = useState<string>("");
+  const [deptFilter, setDeptFilter] = useState<string>(initialDept);
   const [staffFilter, setStaffFilter] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
   const [completionDate, setCompletionDate] = useState<string>("");
 
   // Custom Dropdown States & Refs
@@ -124,10 +155,21 @@ export default function PMTasksPage({ role = "project-manager" }: { role?: UserR
 
       const data = await getPMTasksMasterList(currentPage, 5, activeFilters, role);
       const items = data.items || [];
+      const fallbackTaskCount = items.reduce(
+        (sum: number, order) => sum + (Array.isArray(order.tasks) ? order.tasks.length : 0),
+        0
+      );
 
       setOrders(items);
-      setTotalPages(data.total_pages || data.pagination?.total_pages || 1);
-      setTotalCount(data.total || data.pagination?.total_count || items.length);
+      setPageSize(data.page_size ?? data.pagination?.page_size ?? 5);
+      setTotalPages(data.total_pages ?? data.pagination?.total_pages ?? 1);
+      setTotalCount(data.total ?? data.pagination?.total_count ?? items.length);
+      setTotalTasksCount(
+        data.projects_total_count ?? data.pagination?.projects_total_count ?? fallbackTaskCount
+      );
+      setTaskSize(
+        data.projects_page_size ?? data.pagination?.projects_page_size ?? fallbackTaskCount
+      );
     } catch (err) {
       console.error("Error loading PM tasks list:", err);
     } finally {
@@ -167,9 +209,20 @@ export default function PMTasksPage({ role = "project-manager" }: { role?: UserR
       {/* Header */}
       <div className={styles.headerRow} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", borderBottom: "1px solid #f1f5f9", paddingBottom: "16px" }}>
         {/* Title */}
-        <div>
-          <h1 className={styles.title}>All Department Tasks Register</h1>
-          <p className={styles.subtitle}>Audit, filter and monitor assigned tasks across all production departments.</p>
+        <div className="flex items-center gap-3">
+          {fromOverview && (
+            <Link
+              href={`/${role}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all shadow-3xs cursor-pointer shrink-0"
+              title="Return to Overview"
+            >
+              <ArrowLeft size={14} /> Back to Overview
+            </Link>
+          )}
+          <div>
+            <h1 className={styles.title}>All Department Tasks Register</h1>
+            <p className={styles.subtitle}>Audit, filter and monitor assigned tasks across all production departments.</p>
+          </div>
         </div>
 
         {/* Status Tabs Slider */}
@@ -493,11 +546,22 @@ export default function PMTasksPage({ role = "project-manager" }: { role?: UserR
 
         {/* Pagination Footer Row */}
         {!isLoading && orders.length > 0 && (
-          <div className={styles.paginationRow}>
-            <div className={styles.resultsText}>
-              Showing page <strong>{currentPage}</strong> of <strong>{totalPages}</strong> ({totalCount} orders)
+          <div className={`${styles.paginationRow} flex-wrap gap-3`}>
+            <div className={`${styles.resultsText} flex flex-wrap items-center gap-x-3 gap-y-1.5`}>
+              <span>
+                Showing page <strong className="text-slate-900">{currentPage}</strong> of{" "}
+                <strong className="text-slate-900">{totalPages}</strong> ({totalCount} orders)
+              </span>
+              <span className="inline-flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  Total Tasks: <strong className="font-black text-indigo-900">{totalTasksCount}</strong>
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                  Page Task Size: <strong className="font-black text-slate-900">{taskSize}</strong>
+                </span>
+              </span>
             </div>
-            <Pagination total={totalCount} limit={5} activePage={currentPage} onPageChange={(page) => setCurrentPage(page)} />
+            <Pagination total={totalCount} limit={pageSize} activePage={currentPage} onPageChange={(page) => setCurrentPage(page)} />
           </div>
         )}
       </div>
@@ -513,5 +577,19 @@ export default function PMTasksPage({ role = "project-manager" }: { role?: UserR
         role={role}
       />
     </div>
+  );
+}
+
+export default function PMTasksPage({ role = "project-manager" }: { role?: UserRole }) {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="p-8 text-center text-xs text-slate-500 font-semibold">
+          Loading department tasks...
+        </div>
+      }
+    >
+      <PMTasksContent role={role} />
+    </React.Suspense>
   );
 }
