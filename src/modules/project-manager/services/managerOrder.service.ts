@@ -376,17 +376,18 @@ export async function getPMNewOrders(
   return response.data;
 }
 
-// 23. Customer Approval Pending Projects list (/admin/projects/customer-approval-pending)
+// 23. Customer Approval Pending Projects list (/{role}/projects/customer-approval-pending)
 export async function getCustomerApprovalPendingProjects(
   page: number = 1,
   pageSize: number = 5,
   role: UserRole = "admin",
-  categoryId?: number
+  categoryId?: number,
+  staffId?: number
 ): Promise<any> {
-  const params: any = { page, page_size: pageSize };
+  const params: Record<string, number> = { page, page_size: pageSize };
   if (categoryId) params.category_id = categoryId;
-  const targetRole = role === "project-manager" ? "admin" : role;
-  const response = await api.get(`/${targetRole}/projects/customer-approval-pending`, { params });
+  if (staffId !== undefined) params.staff_id = staffId;
+  const response = await api.get(`/${role}/projects/customer-approval-pending`, { params });
   return response.data;
 }
 

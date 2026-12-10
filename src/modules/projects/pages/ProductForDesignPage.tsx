@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Eye, Plus, Calendar, RotateCcw, Search, X, Check } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Eye, Plus, Calendar, RotateCcw, Search, X, Check, ArrowLeft } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
 import DateFilterDropdown, { DateFilterValue } from "@/components/ui/DateFilterDropdown";
 import { getProjectsForDesignList, UserRole } from "@/modules/project-manager/services/managerOrder.service";
@@ -16,7 +18,9 @@ import styles from "@/modules/project-manager/components/PMOrderComponents.modul
 import { formatDateStyle } from "@/lib/formatDate";
 import { PriorityBadge, sortByCompletionDate } from "@/modules/project-manager/utils/completionPriority";
 
-export function ProductForDesignPage({ role = "project-manager" }: { role?: UserRole }) {
+function ProductForDesignContent({ role = "project-manager" }: { role?: UserRole }) {
+  const searchParams = useSearchParams();
+  const fromOverview = searchParams.get("from") === "overview";
   const { selectedCategory } = useProjectManagerStore();
   const activeCategoryId = selectedCategory?.id || CATEGORY_IDS.CRYSTAL_WALL_ART;
 
@@ -171,9 +175,20 @@ export function ProductForDesignPage({ role = "project-manager" }: { role?: User
   return (
     <div className={styles.container}>
       <div className={styles.headerRow} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
-        <div>
-          <h1 className={styles.title}>Products For Design</h1>
-          <p className={styles.subtitle}>Schedules mapped for creative artwork and design layouts.</p>
+        <div className="flex items-center gap-3">
+          {fromOverview && (
+            <Link
+              href={`/${role}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all shadow-3xs cursor-pointer shrink-0"
+              title="Return to Overview"
+            >
+              <ArrowLeft size={14} /> Back to Overview
+            </Link>
+          )}
+          <div>
+            <h1 className={styles.title}>Products For Design</h1>
+            <p className={styles.subtitle}>Schedules mapped for creative artwork and design layouts.</p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200 text-xs font-semibold">
@@ -569,6 +584,14 @@ export function ProductForDesignPage({ role = "project-manager" }: { role?: User
         }}
       />
     </div>
+  );
+}
+
+export function ProductForDesignPage({ role = "project-manager" }: { role?: UserRole }) {
+  return (
+    <React.Suspense fallback={<div className="p-8 text-center text-xs text-slate-500 font-semibold">Loading design projects...</div>}>
+      <ProductForDesignContent role={role} />
+    </React.Suspense>
   );
 }
 

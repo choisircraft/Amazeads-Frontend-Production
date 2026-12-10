@@ -29,6 +29,7 @@ import {
 import PieChart from "@/components/charts/PieChart";
 import Pagination from "@/components/ui/Pagination";
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
+import SalesStaffFilter from "@/modules/orders/components/SalesStaffFilter";
 import ProjectProgressTimelineDropdown from "../components/ProjectProgressTimelineDropdown";
 import { getAttendanceLog } from "@/modules/hr/services/attendance.service";
 import {
@@ -416,6 +417,7 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
   const [selectedDeptName, setSelectedDeptName] = useState<string | null>(null);
   const [selectedDeptTaskStatus, setSelectedDeptTaskStatus] = useState<string | null>(null);
   const [selectedCustomLabel, setSelectedCustomLabel] = useState<string | null>(null);
+  const [approvalStaffId, setApprovalStaffId] = useState<string>("");
   const [customViewOrders, setCustomViewOrders] = useState<any[]>([]);
   const [customCurrentPage, setCustomCurrentPage] = useState<number>(1);
   const [customTotalPages, setCustomTotalPages] = useState<number>(1);
@@ -471,7 +473,8 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
           customCurrentPage,
           5,
           role,
-          activeCategoryId
+          activeCategoryId,
+          approvalStaffId ? Number(approvalStaffId) : undefined
         );
       } else if (customViewType === "to_close") {
         data = await getToCloseOrders(
@@ -499,7 +502,7 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
     } finally {
       setIsCustomLoading(false);
     }
-  }, [customViewType, selectedEssentialOrderStatus, selectedDeptId, selectedDeptTaskStatus, customCurrentPage, selectedCategory?.id, role]);
+  }, [customViewType, selectedEssentialOrderStatus, selectedDeptId, selectedDeptTaskStatus, customCurrentPage, selectedCategory?.id, role, approvalStaffId]);
 
   useEffect(() => {
     if (customViewType) {
@@ -983,6 +986,8 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
             value: orderStats?.quotations ?? 0,
             color: "#cbd5e1",
             onClick: () => {
+              setCustomViewOrders([]);
+              setIsCustomLoading(true);
               setCustomViewType("order_status");
               setSelectedEssentialOrderStatus("Draft");
               setSelectedCustomLabel("Quotations");
@@ -1071,11 +1076,15 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
 
     const resetCustomView = () => {
       setCustomViewType(null);
+      setCustomViewOrders([]);
+      setCustomTotalCount(0);
+      setCustomTotalPages(1);
       setSelectedEssentialOrderStatus(null);
       setSelectedCustomLabel(null);
       setSelectedDeptId(null);
       setSelectedDeptName(null);
       setSelectedDeptTaskStatus(null);
+      setApprovalStaffId("");
     };
 
     return (
@@ -1113,7 +1122,18 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+            {isApprovalView && (
+              <SalesStaffFilter
+                role={role}
+                value={approvalStaffId}
+                onChange={(staffId) => {
+                  setApprovalStaffId(staffId);
+                  setCustomCurrentPage(1);
+                }}
+              />
+            )}
+
             <button
               onClick={() => fetchCustomViewData()}
               disabled={isCustomLoading}
@@ -1121,14 +1141,6 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
             >
               <RotateCw size={13} className={isCustomLoading ? "animate-spin" : ""} />
               <span>Refresh</span>
-            </button>
-
-            <button
-              onClick={resetCustomView}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
-            >
-              <ArrowLeft size={14} />
-              <span>Back to Overview</span>
             </button>
           </div>
         </div>
@@ -1171,8 +1183,9 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
                   ) : (
                     customViewOrders.map((item, idx) => {
                       const pId = item.project_id || item.id;
+                      const approvalRowKey = `${item.project_id ?? item.id ?? "approval"}-${item.task_id ?? idx}`;
                       return (
-                        <tr key={item.id || idx}>
+                        <tr key={approvalRowKey}>
                           <td style={{ fontWeight: 700 }} className="align-middle text-slate-900">
                             {item.order_number ? `#${item.order_number}` : (item.order_id ? `#${item.order_id}` : "—")}
                           </td>
@@ -1276,17 +1289,18 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
                       </td>
                     </tr>
                   ) : (
-                    customViewOrders.map((order) => {
+                    customViewOrders.map((order, orderIdx) => {
                       const tasksList = order.tasks && order.tasks.length > 0 ? order.tasks : [null];
                       const tasksCount = tasksList.length;
+                      const deptOrderKey = `${order.order_id ?? order.id ?? "dept"}-${orderIdx}`;
 
                       return (
-                        <React.Fragment key={order.order_id || order.id}>
+                        <React.Fragment key={deptOrderKey}>
                           {tasksList.map((task: any, tIdx: number) => {
                             const isFirstRow = tIdx === 0;
 
                             return (
-                              <tr key={`${order.order_id || order.id}-${task?.id || tIdx}`}>
+                              <tr key={`${deptOrderKey}-${task?.id ?? tIdx}`}>
                                 {/* Order ID */}
                                 {isFirstRow && (
                                   <td rowSpan={tasksCount} style={{ fontWeight: 700 }} className="align-middle text-slate-900 whitespace-nowrap">
@@ -1416,17 +1430,18 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
                       </td>
                     </tr>
                   ) : (
-                    customViewOrders.map((order) => {
+                    customViewOrders.map((order, orderIdx) => {
                       const projectsList = order.projects && order.projects.length > 0 ? order.projects : [null];
                       const projectsCount = projectsList.length;
+                      const orderRowKey = `${order.id ?? order.order_id ?? "order"}-${orderIdx}`;
 
                       return (
-                        <React.Fragment key={order.id}>
+                        <React.Fragment key={orderRowKey}>
                           {projectsList.map((proj: any, pIdx: number) => {
                             const isFirstRow = pIdx === 0;
 
                             return (
-                              <tr key={`${order.id}-${proj?.id || pIdx}`}>
+                              <tr key={`${orderRowKey}-${proj?.id ?? pIdx}`}>
                                 {isFirstRow && (
                                   <>
                                     <td rowSpan={projectsCount} style={{ fontWeight: 700 }} className="align-middle whitespace-nowrap text-center text-slate-400">
@@ -1599,6 +1614,8 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
                     <g
                       className="group/assigned cursor-pointer"
                       onClick={() => {
+                        setCustomViewOrders([]);
+                        setIsCustomLoading(true);
                         setCustomViewType("department_tasks");
                         setSelectedDeptId(item.departmentId);
                         setSelectedDeptName(item.department);
@@ -1628,6 +1645,8 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
                     <g
                       className="group/progress cursor-pointer"
                       onClick={() => {
+                        setCustomViewOrders([]);
+                        setIsCustomLoading(true);
                         setCustomViewType("department_tasks");
                         setSelectedDeptId(item.departmentId);
                         setSelectedDeptName(item.department);
@@ -1711,17 +1730,24 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
       }}
       onSelectMetric={(orderStatusKey, labelName) => {
         if (orderStatusKey === "Approval") {
+          setCustomViewOrders([]);
+          setIsCustomLoading(true);
           setCustomViewType("approval");
           setSelectedCustomLabel("Customer Approval Pending");
+          setApprovalStaffId("");
           setCustomCurrentPage(1);
           return;
         }
+        if (orderStatusKey === "Overdue") {
+          router.push(`${rolePrefix}/overdue?from=overview`);
+          return;
+        }
         if (orderStatusKey === "ProjectsForDesignToday") {
-          router.push(`${rolePrefix}/productfor-design`);
+          router.push(`${rolePrefix}/productfor-design?from=overview`);
           return;
         }
         if (orderStatusKey === "ProjectsForPrintToday") {
-          router.push(`${rolePrefix}/productfor-print`);
+          router.push(`${rolePrefix}/productfor-print?from=overview`);
           return;
         }
         if (orderStatusKey === "Due Today") {
@@ -1732,6 +1758,8 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
           router.push(`${rolePrefix}/order-dispatch?filter=dispatch_pending&from=overview`);
           return;
         }
+        setCustomViewOrders([]);
+        setIsCustomLoading(true);
         setCustomViewType("essential");
         setSelectedEssentialOrderStatus(orderStatusKey);
         setSelectedCustomLabel(labelName);

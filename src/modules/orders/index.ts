@@ -7,5 +7,6 @@ export { default as ClosedOrdersPage, ClosedOrdersPage as PMClosedOrdersPage } f
 export { default as DeliveredOrdersPage, DeliveredOrdersPage as PMDeliveredOrdersPage } from "./pages/DeliveredOrdersPage";
 export { default as InTransitPage, InTransitPage as PMInTransitPage } from "./pages/InTransitPage";
 export { default as OrderDispatchPage, OrderDispatchPage as PMOrderDispatchPage } from "./pages/OrderDispatchPage";
+export { default as OverdueOrdersPage, OverdueOrdersPage as PMOverdueOrdersPage } from "./pages/OverdueOrdersPage";
 export { default as PackedOrdersPage, PackedOrdersPage as PMPackedOrdersPage } from "./pages/PackedOrdersPage";
 export { default as OrderCategorySelectPage, OrderCategorySelectPage as PMCategorySelectPage } from "./pages/OrderCategorySelectPage";
