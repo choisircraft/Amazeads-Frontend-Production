@@ -4,15 +4,12 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
     AlertCircle,
     Calendar,
-    CheckCircle2,
-    ClipboardList,
-    Clock,
     Lightbulb,
-    XCircle,
-    UserX,
     TrendingUp,
 } from "lucide-react";
 import VerticalBarChart from "@/components/charts/VerticalBarChart";
+import { TaskStatusTillTodayPie } from "@/components/charts/TillTodayPendingPieCharts";
+import { DepartmentKpiSummaryRow } from "@/components/charts/DepartmentKpiSummaryRow";
 import {
     LogisticsKpiData,
     LogisticsOverviewFilters,
@@ -149,26 +146,6 @@ function getActiveRangeLabel(
 
 // ─── Skeletons ────────────────────────────────────────────────────────────────
 
-function KpiSkeleton() {
-    return (
-        <div className={styles.kpiGrid}>
-            {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className={styles.kpiCard}>
-                    <div className={styles.kpiTopRow}>
-                        <div className={`${styles.skeletonBar} ${styles.skeletonBarSm}`} />
-                        <div className={styles.skeletonCircle} />
-                    </div>
-                    <div
-                        className={`${styles.skeletonBar} ${styles.skeletonBarLg}`}
-                        style={{ width: 40 }}
-                    />
-                    <div className={`${styles.skeletonBar} ${styles.skeletonBarSm}`} />
-                </div>
-            ))}
-        </div>
-    );
-}
-
 function ChartSkeleton() {
     return (
         <div className={styles.chartSkeleton}>
@@ -304,54 +281,6 @@ export default function LogisticsOverviewDashboard() {
         ]
         : [];
 
-    const kpiCards = [
-        {
-            id: "total-assigned",
-            label: "TOTAL ASSIGNED",
-            value: kpiData?.total_assigned_tasks ?? 0,
-            sub: "Tasks assigned",
-            icon: <ClipboardList size={20} />,
-            iconClass: styles.iconBlue,
-            valueClass: styles.valBlue,
-        },
-        {
-            id: "in-progress",
-            label: "IN PROGRESS",
-            value: kpiData?.in_progress_tasks ?? 0,
-            sub: "Tasks in progress",
-            icon: <Clock size={20} />,
-            iconClass: styles.iconAmber,
-            valueClass: styles.valAmber,
-        },
-        {
-            id: "completed",
-            label: "COMPLETED",
-            value: kpiData?.completed_tasks ?? 0,
-            sub: "Tasks completed",
-            icon: <CheckCircle2 size={20} />,
-            iconClass: styles.iconGreen,
-            valueClass: styles.valGreen,
-        },
-        {
-            id: "not-completed",
-            label: "NOT COMPLETED",
-            value: kpiData?.not_completed_tasks ?? 0,
-            sub: "Tasks not completed",
-            icon: <XCircle size={20} />,
-            iconClass: styles.iconRed,
-            valueClass: styles.valRed,
-        },
-        {
-            id: "not-accepted",
-            label: "NOT ACCEPTED",
-            value: notAccepted,
-            sub: "Tasks not accepted",
-            icon: <UserX size={20} />,
-            iconClass: styles.iconViolet,
-            valueClass: styles.valViolet,
-        },
-    ];
-
     const breakdownItems = kpiData
         ? [
             {
@@ -459,26 +388,18 @@ export default function LogisticsOverviewDashboard() {
             )}
 
             {/* ── KPI Cards block ── */}
-            {isLoading ? (
-                <KpiSkeleton />
-            ) : !error ? (
-                <div className={styles.kpiGrid}>
-                    {kpiCards.map((card) => (
-                        <div key={card.id} className={styles.kpiCard}>
-                            <div className={styles.kpiTopRow}>
-                                <span className={styles.kpiLabel}>{card.label}</span>
-                                <div className={`${styles.kpiIcon} ${card.iconClass}`}>
-                                    {card.icon}
-                                </div>
-                            </div>
-                            <strong className={`${styles.kpiValue} ${card.valueClass}`}>
-                                {card.value}
-                            </strong>
-                            <span className={styles.kpiSub}>{card.sub}</span>
-                        </div>
-                    ))}
-                </div>
-            ) : null}
+            {(isLoading || !error) && (
+                <DepartmentKpiSummaryRow
+                    isLoading={isLoading}
+                    assignedCount={kpiData?.total_assigned_tasks ?? 0}
+                    completedCount={kpiData?.completed_tasks ?? 0}
+                    notAcceptedCount={notAccepted}
+                    inProgressCount={kpiData?.in_progress_tasks ?? 0}
+                    notCompletedCount={kpiData?.not_completed_tasks ?? 0}
+                    assignedLabel="TOTAL ASSIGNED"
+                    assignedSub="Tasks assigned"
+                />
+            )}
 
             {/* ── Side-by-Side Charts Layout ── */}
             {!error && (
@@ -490,7 +411,9 @@ export default function LogisticsOverviewDashboard() {
                                 <div className={styles.chartTitleGroup}>
                                     <h2 className={styles.chartTitle}>Task Status Overview</h2>
                                     <span className={styles.chartSub}>
-                                        Distribution of tasks by status
+                                        {preset === "upto_today"
+                                            ? "Not completed breakdown (In progress + Not accepted)"
+                                            : "Distribution of tasks by status"}
                                     </span>
                                 </div>
                                 <span className="text-xs font-semibold text-slate-400 flex items-center gap-1">
@@ -498,9 +421,20 @@ export default function LogisticsOverviewDashboard() {
                                 </span>
                             </div>
 
-                            <div className={styles.chartBody}>
+                            <div
+                                className={styles.chartBody}
+                                style={preset === "upto_today" ? { height: "auto", minHeight: "230px" } : undefined}
+                            >
                                 {isLoading ? (
                                     <ChartSkeleton />
+                                ) : preset === "upto_today" ? (
+                                    <TaskStatusTillTodayPie
+                                        inProgress={kpiData?.in_progress_tasks ?? 0}
+                                        notAccepted={notAccepted}
+                                        notCompleted={kpiData?.not_completed_tasks ?? 0}
+                                        pieSize={165}
+                                        emptyMessage="No not-completed tasks found for the selected period."
+                                    />
                                 ) : (
                                     <VerticalBarChart
                                         data={chartData}

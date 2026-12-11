@@ -7,18 +7,15 @@ import {
     AlertCircle,
     ArrowLeft,
     Calendar,
-    CheckCircle2,
-    ClipboardList,
-    Clock,
     Printer,
     Sparkles,
     Flame,
     Camera,
-    XCircle,
-    UserX,
     TrendingUp,
 } from "lucide-react";
 import VerticalBarChart from "@/components/charts/VerticalBarChart";
+import { TaskStatusTillTodayPie, SubDeptTillTodayPieGrid } from "@/components/charts/TillTodayPendingPieCharts";
+import { DepartmentKpiSummaryRow } from "@/components/charts/DepartmentKpiSummaryRow";
 import {
     PrintingKpiData,
     SubDepartmentKpiData,
@@ -101,27 +98,6 @@ function getActiveRangeLabel(
 }
 
 // ─── Skeletons ────────────────────────────────────────────────────────────────
-
-// Single KPI Card skeleton
-function KpiSkeleton() {
-    return (
-        <div className={styles.kpiGrid}>
-            {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className={styles.kpiCard}>
-                    <div className={styles.kpiTopRow}>
-                        <div className={`${styles.skeletonBar} ${styles.skeletonBarSm}`} />
-                        <div className={styles.skeletonCircle} />
-                    </div>
-                    <div
-                        className={`${styles.skeletonBar} ${styles.skeletonBarLg}`}
-                        style={{ width: 40 }}
-                    />
-                    <div className={`${styles.skeletonBar} ${styles.skeletonBarSm}`} />
-                </div>
-            ))}
-        </div>
-    );
-}
 
 // LHS Status Chart skeleton
 function ChartSkeleton() {
@@ -330,54 +306,6 @@ export default function PrintingOverviewDashboard({
         notAccepted
         : 0;
 
-    const kpiCards = [
-        {
-            id: "total-assigned",
-            label: "Assigned Tasks",
-            value: kpiCardsData?.total_assigned_tasks ?? 0,
-            sub: "Assigned to department",
-            icon: <ClipboardList size={20} />,
-            iconClass: styles.iconBlue,
-            valueClass: styles.valBlue,
-        },
-        {
-            id: "in-progress",
-            label: "In Progress",
-            value: kpiCardsData?.in_progress_tasks ?? 0,
-            sub: "Tasks currently in progress",
-            icon: <Clock size={20} />,
-            iconClass: styles.iconAmber,
-            valueClass: styles.valAmber,
-        },
-        {
-            id: "completed",
-            label: "Completed",
-            value: kpiCardsData?.completed_tasks ?? 0,
-            sub: "Tasks completed",
-            icon: <CheckCircle2 size={20} />,
-            iconClass: styles.iconGreen,
-            valueClass: styles.valGreen,
-        },
-        {
-            id: "not-completed",
-            label: "Not Completed",
-            value: kpiCardsData?.not_completed_tasks ?? 0,
-            sub: "Tasks not completed",
-            icon: <XCircle size={20} />,
-            iconClass: styles.iconRed,
-            valueClass: styles.valRed,
-        },
-        {
-            id: "not-accepted",
-            label: "Not Accepted",
-            value: notAccepted,
-            sub: "Tasks not accepted",
-            icon: <UserX size={20} />,
-            iconClass: styles.iconViolet,
-            valueClass: styles.valViolet,
-        },
-    ];
-
     // Helper for sub-dept representation icons & routes
     const getSubDeptMeta = (name: string) => {
         const lowerName = name.toLowerCase();
@@ -507,26 +435,18 @@ export default function PrintingOverviewDashboard({
             )}
 
             {/* ── KPI Cards block ── */}
-            {isLoading ? (
-                <KpiSkeleton />
-            ) : !errorCards ? (
-                <div className={styles.kpiGrid}>
-                    {kpiCards.map((card) => (
-                        <div key={card.id} className={styles.kpiCard}>
-                            <div className={styles.kpiTopRow}>
-                                <span className={styles.kpiLabel}>{card.label}</span>
-                                <div className={`${styles.kpiIcon} ${card.iconClass}`}>
-                                    {card.icon}
-                                </div>
-                            </div>
-                            <strong className={`${styles.kpiValue} ${card.valueClass}`}>
-                                {card.value}
-                            </strong>
-                            <span className={styles.kpiSub}>{card.sub}</span>
-                        </div>
-                    ))}
-                </div>
-            ) : null}
+            {(isLoading || !errorCards) && (
+                <DepartmentKpiSummaryRow
+                    isLoading={isLoading}
+                    assignedCount={kpiCardsData?.total_assigned_tasks ?? 0}
+                    completedCount={kpiCardsData?.completed_tasks ?? 0}
+                    notAcceptedCount={notAccepted}
+                    inProgressCount={kpiCardsData?.in_progress_tasks ?? 0}
+                    notCompletedCount={kpiCardsData?.not_completed_tasks ?? 0}
+                    assignedLabel="Assigned Tasks"
+                    assignedSub="Assigned to department"
+                />
+            )}
 
             {/* ── Side-by-Side Charts Layout ── */}
             {!errorCards && (
@@ -537,7 +457,9 @@ export default function PrintingOverviewDashboard({
                             <div className={styles.chartTitleGroup}>
                                 <h2 className={styles.chartTitle}>Task Status Overview</h2>
                                 <span className={styles.chartSub}>
-                                    Distribution of tasks by status
+                                    {preset === "upto_today"
+                                        ? "Not completed breakdown (In progress + Not accepted)"
+                                        : "Distribution of tasks by status"}
                                 </span>
                             </div>
                             {!subDeptId && (
@@ -547,9 +469,20 @@ export default function PrintingOverviewDashboard({
                             )}
                         </div>
 
-                        <div className={styles.chartBody}>
+                        <div
+                            className={styles.chartBody}
+                            style={preset === "upto_today" ? { height: "auto", minHeight: "200px" } : undefined}
+                        >
                             {isLoading ? (
                                 <ChartSkeleton />
+                            ) : preset === "upto_today" ? (
+                                <TaskStatusTillTodayPie
+                                    inProgress={kpiCardsData?.in_progress_tasks ?? 0}
+                                    notAccepted={notAccepted}
+                                    notCompleted={kpiCardsData?.not_completed_tasks ?? 0}
+                                    pieSize={148}
+                                    emptyMessage="No not-completed printing tasks found for the selected period."
+                                />
                             ) : totalValues === 0 ? (
                                 <div className={styles.emptyState}>
                                     <Printer size={32} className={styles.emptyIcon} />
@@ -571,12 +504,17 @@ export default function PrintingOverviewDashboard({
                                 <div className={styles.chartTitleGroup}>
                                     <h2 className={styles.subDeptTitle}>Sub-Department Performance</h2>
                                     <span className={styles.chartSub}>
-                                        Aggregated tasks by production unit
+                                        {preset === "upto_today"
+                                            ? "Not completed tasks by unit (In progress + Not accepted)"
+                                            : "Aggregated tasks by production unit"}
                                     </span>
                                 </div>
                             </div>
 
-                            <div className={styles.subDeptChartBody}>
+                            <div
+                                className={styles.subDeptChartBody}
+                                style={preset === "upto_today" ? { height: "auto", minHeight: "200px" } : undefined}
+                            >
                                 {isLoading ? (
                                     <SubDeptSkeletonList />
                                 ) : errorSubDepts ? (
@@ -587,6 +525,13 @@ export default function PrintingOverviewDashboard({
                                             Retry
                                         </button>
                                     </div>
+                                ) : preset === "upto_today" ? (
+                                    <SubDeptTillTodayPieGrid
+                                        items={Object.values(subDeptsData || {})}
+                                        simplifyPrintLabel
+                                        onSelectSubDept={handleSubDeptClick}
+                                        emptyMessage="No sub-department data found."
+                                    />
                                 ) : subDeptsData ? (
                                     <div className={styles.groupedChartContainer}>
                                         <div className={styles.groupsRow}>

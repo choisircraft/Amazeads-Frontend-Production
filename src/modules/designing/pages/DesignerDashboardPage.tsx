@@ -4,16 +4,13 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Calendar,
-  CheckCircle2,
-  ClipboardList,
-  Clock,
   Lightbulb,
   RefreshCw,
-  XCircle,
-  UserX,
   ChevronRight,
 } from "lucide-react";
 import VerticalBarChart from "@/components/charts/VerticalBarChart";
+import { TaskStatusTillTodayPie } from "@/components/charts/TillTodayPendingPieCharts";
+import { DepartmentKpiSummaryRow } from "@/components/charts/DepartmentKpiSummaryRow";
 import {
   DesignerKpiData,
   DesignerKpiFilters,
@@ -93,23 +90,6 @@ function CircularProgress({ rate }: { rate: number }) {
 
 // ─── Skeletons ────────────────────────────────────────────────────────────────
 
-function KpiSkeleton() {
-  return (
-    <div className={styles.kpiGrid}>
-      {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className={styles.kpiCard}>
-          <div className={styles.kpiTopRow}>
-            <div className={`${styles.skeletonBar} ${styles.skeletonBarSm}`} />
-            <div className={styles.skeletonCircle} />
-          </div>
-          <div className={`${styles.skeletonBar} ${styles.skeletonBarLg}`} style={{ width: 40 }} />
-          <div className={`${styles.skeletonBar} ${styles.skeletonBarSm}`} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function ChartSkeleton() {
   return (
     <div className={styles.chartSkeleton}>
@@ -188,54 +168,6 @@ export default function DesignerDashboardPage() {
     if (totalAssigned === 0) return "No tasks assigned in this period.";
     return null;
   })();
-
-  const kpiCards = [
-    {
-      id: "total-assigned",
-      label: "TOTAL ASSIGNED",
-      value: kpi?.total_assigned_tasks ?? 0,
-      sub: "Tasks assigned",
-      icon: <ClipboardList size={20} />,
-      iconClass: styles.iconBlue,
-      valueClass: styles.valBlue,
-    },
-    {
-      id: "in-progress",
-      label: "IN PROGRESS",
-      value: kpi?.in_progress_tasks ?? 0,
-      sub: "Tasks in progress",
-      icon: <Clock size={20} />,
-      iconClass: styles.iconAmber,
-      valueClass: styles.valAmber,
-    },
-    {
-      id: "completed",
-      label: "COMPLETED",
-      value: kpi?.completed_tasks ?? 0,
-      sub: "Tasks completed",
-      icon: <CheckCircle2 size={20} />,
-      iconClass: styles.iconGreen,
-      valueClass: styles.valGreen,
-    },
-    {
-      id: "not-completed",
-      label: "NOT COMPLETED",
-      value: kpi?.not_completed_tasks ?? 0,
-      sub: "Tasks not completed",
-      icon: <XCircle size={20} />,
-      iconClass: styles.iconRed,
-      valueClass: styles.valRed,
-    },
-    {
-      id: "not-accepted",
-      label: "NOT ACCEPTED",
-      value: notAccepted,
-      sub: "Tasks not accepted",
-      icon: <UserX size={20} />,
-      iconClass: styles.iconViolet,
-      valueClass: styles.valViolet,
-    },
-  ];
 
   const breakdownItems = kpi ? [
     { label: "Assigned",      value: kpi.total_assigned_tasks, dotClass: styles.dotBlue },
@@ -325,23 +257,18 @@ export default function DesignerDashboardPage() {
       )}
 
       {/* ── KPI Cards ── */}
-      {isLoading ? <KpiSkeleton /> : !error ? (
-        <div className={styles.kpiGrid}>
-          {kpiCards.map((card) => (
-            <div key={card.id} className={styles.kpiCard}>
-              {/* Top row: label + icon */}
-              <div className={styles.kpiTopRow}>
-                <span className={styles.kpiLabel}>{card.label}</span>
-                <div className={`${styles.kpiIcon} ${card.iconClass}`}>{card.icon}</div>
-              </div>
-              {/* Value */}
-              <strong className={`${styles.kpiValue} ${card.valueClass}`}>{card.value}</strong>
-              {/* Sub */}
-              <span className={styles.kpiSub}>{card.sub}</span>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      {(isLoading || !error) && (
+        <DepartmentKpiSummaryRow
+          isLoading={isLoading}
+          assignedCount={kpi?.total_assigned_tasks ?? 0}
+          completedCount={kpi?.completed_tasks ?? 0}
+          notAcceptedCount={notAccepted}
+          inProgressCount={kpi?.in_progress_tasks ?? 0}
+          notCompletedCount={kpi?.not_completed_tasks ?? 0}
+          assignedLabel="TOTAL ASSIGNED"
+          assignedSub="Tasks assigned"
+        />
+      )}
 
       {/* ── Chart + Right Panel ── */}
       {!error && (
@@ -354,16 +281,31 @@ export default function DesignerDashboardPage() {
               <div className={styles.chartHeader}>
                 <div className={styles.chartTitleGroup}>
                   <h2 className={styles.chartTitle}>Task Status Overview</h2>
-                  <span className={styles.chartSub}>Distribution of tasks by current status</span>
+                  <span className={styles.chartSub}>
+                    {preset === "upto_today"
+                      ? "Not completed breakdown (In progress + Not accepted)"
+                      : "Distribution of tasks by current status"}
+                  </span>
                 </div>
                 <a href="/designing/tasks" className={styles.viewDetails}>
                   View details <ChevronRight size={13} />
                 </a>
               </div>
 
-              <div className={styles.chartBody}>
+              <div
+                className={styles.chartBody}
+                style={preset === "upto_today" ? { height: "auto", minHeight: "230px" } : undefined}
+              >
                 {isLoading ? (
                   <ChartSkeleton />
+                ) : preset === "upto_today" ? (
+                  <TaskStatusTillTodayPie
+                    inProgress={kpi?.in_progress_tasks ?? 0}
+                    notAccepted={notAccepted}
+                    notCompleted={kpi?.not_completed_tasks ?? 0}
+                    pieSize={165}
+                    emptyMessage="No not-completed tasks available for this period."
+                  />
                 ) : (
                   <VerticalBarChart
                     data={chartData}

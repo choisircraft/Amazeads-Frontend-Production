@@ -93,7 +93,10 @@ export default function PieChart({
                     fill="none"
                     stroke={item.color}
                     strokeWidth={strokeWidth}
-                />
+                    className="transition-all duration-300 hover:opacity-90 cursor-pointer"
+                >
+                    <title>{`${item.name}: ${item.value}`}</title>
+                </circle>
             );
         }
 
