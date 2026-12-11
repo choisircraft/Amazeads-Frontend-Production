@@ -15,7 +15,7 @@ import {
   updateLogisticsTaskStatus,
   updateLogisticsOrderStatus
 } from "../services/logisticsTask.service";
-import { getTaskQuantity } from "@/lib/departmentTask";
+import { getTaskQuantity, isCancelledOrderStatus, isDepartmentOrderCancelled } from "@/lib/departmentTask";
 import LogisticsTaskDetailsModal from "../components/LogisticsTaskDetailsModal";
 import { DepartmentOrder, DepartmentTask } from "@/types/departmentTask.types";
 import { formatDateOnly } from "@/lib/formatDate";
@@ -61,12 +61,15 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
         activeFilters.order_status = "Packed";
       } else {
         if (activeStatusFilter === "Cancelled") {
-          activeFilters.order_status = "Cancel";
+          activeFilters.order_status = "Cancelled";
         } else if (activeStatusFilter === "To Pack") {
           activeFilters.task_status = "Completed";
           activeFilters.order_status = "In Progress";
         } else {
           if (activeStatusFilter) activeFilters.task_status = activeStatusFilter;
+          if (activeStatusFilter === "Assigned" || activeStatusFilter === "In Progress") {
+            activeFilters.order_status = "In Progress";
+          }
           activeFilters.exclude_packed = "true";
         }
       }
@@ -79,14 +82,15 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
       if (defaultOrderStatus === "Packed") {
         filteredItems = items.filter((o) => (o.order_status || "").toLowerCase().trim() === "packed");
       } else if (activeStatusFilter === "Cancelled") {
-        filteredItems = items.filter((o) =>
-          String(o.order_status || "").toLowerCase().trim() === "cancel" ||
-          o.tasks?.some((t) => String(t.order_status || "").toLowerCase().trim() === "cancel")
-        );
+        filteredItems = items.filter(isDepartmentOrderCancelled);
       } else if (activeStatusFilter === "To Pack") {
         filteredItems = items;
       } else {
-        filteredItems = items.filter((o) => String(o.order_status || "").toLowerCase().trim() !== "packed" && String(o.order_status || "").toLowerCase().trim() !== "cancel");
+        filteredItems = items.filter(
+          (o) =>
+            String(o.order_status || "").toLowerCase().trim() !== "packed" &&
+            !isCancelledOrderStatus(o.order_status)
+        );
       }
 
       setOrders(filteredItems);
@@ -340,9 +344,7 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
                   const currentOrderStatus = order.order_status || order.tasks?.[0]?.order_status || "";
                   const isOrderInProgress =
                     String(currentOrderStatus).toLowerCase().trim() === "in progress";
-                  const isOrderCancelled =
-                    String(currentOrderStatus).toLowerCase().trim() === "cancel" ||
-                    String(currentOrderStatus).toLowerCase().trim() === "cancelled";
+                  const isOrderCancelled = isCancelledOrderStatus(currentOrderStatus);
                   const areAllTasksCompleted = tasksList.every((t) => t && t.status === "Completed");
 
                   return (
@@ -350,8 +352,7 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
                       {tasksList.map((task: DepartmentTask | null, tIdx: number) => {
                         const isFirstRow = tIdx === 0;
                         const isTaskCancelled =
-                          isOrderCancelled ||
-                          String(task?.order_status || "").toLowerCase().trim() === "cancel";
+                          isOrderCancelled || isCancelledOrderStatus(task?.order_status);
 
                         return (
                           <tr key={`${order.order_id}-${task?.id || tIdx}`} className="hover:bg-slate-50/80 transition-colors">
@@ -470,7 +471,7 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
                                     {(String(currentOrderStatus).toLowerCase().trim() === "packed" || String(currentOrderStatus).toLowerCase().trim() === "delivered") && (
                                       <CheckCircle2 size={14} />
                                     )}
-                                    {String(currentOrderStatus).toLowerCase().trim() === "cancel" ? "Cancelled" : (currentOrderStatus || "—")}
+                                    {isCancelledOrderStatus(currentOrderStatus) ? "Cancelled" : (currentOrderStatus || "—")}
                                   </span>
                                 )}
                               </td>
@@ -502,9 +503,7 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
               const currentOrderStatus = order.order_status || order.tasks?.[0]?.order_status || "";
               const isOrderInProgress =
                 String(currentOrderStatus).toLowerCase().trim() === "in progress";
-              const isOrderCancelled =
-                String(currentOrderStatus).toLowerCase().trim() === "cancel" ||
-                String(currentOrderStatus).toLowerCase().trim() === "cancelled";
+              const isOrderCancelled = isCancelledOrderStatus(currentOrderStatus);
               const areAllTasksCompleted = tasksList.every((t) => t && t.status === "Completed");
 
               return (
@@ -546,7 +545,7 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
                         {(String(currentOrderStatus).toLowerCase().trim() === "packed" || String(currentOrderStatus).toLowerCase().trim() === "delivered") && (
                           <CheckCircle2 size={12} />
                         )}
-                        {String(currentOrderStatus).toLowerCase().trim() === "cancel" ? "Cancelled" : (currentOrderStatus || "—")}
+                        {isCancelledOrderStatus(currentOrderStatus) ? "Cancelled" : (currentOrderStatus || "—")}
                       </span>
                     )}
                   </div>
@@ -555,8 +554,7 @@ export default function LogisticsTasksPage({ defaultOrderStatus }: { defaultOrde
                   <div className="space-y-2.5">
                     {tasksList.map((task: DepartmentTask | null, tIdx: number) => {
                       const isTaskCancelled =
-                        isOrderCancelled ||
-                        String(task?.order_status || "").toLowerCase().trim() === "cancel";
+                        isOrderCancelled || isCancelledOrderStatus(task?.order_status);
 
                       return (
                         <div

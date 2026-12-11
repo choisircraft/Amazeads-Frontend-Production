@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Eye, CheckCircle2, Search, RotateCcw } from "lucide-react";
 import { getPrintingTasks, updatePrintingTaskStatus } from "../services/printingTask.service";
-import { getTaskQuantity } from "@/lib/departmentTask";
+import { getTaskQuantity, isCancelledOrderStatus, isDepartmentOrderCancelled } from "@/lib/departmentTask";
 import { usePrintingStore } from "@/store/printingStore";
 import PrintingTaskDetailsModal from "./PrintingTaskDetailsModal";
 import Pagination from "@/components/ui/Pagination";
@@ -51,10 +51,13 @@ export default function QueueCardGrid({ activeStatusFilter }: QueueCardGridProps
       if (completionDate) activeFilters.completion_date = completionDate;
 
       if (activeStatusFilter === "Cancelled") {
-        activeFilters.order_status = "Cancel";
+        activeFilters.order_status = "Cancelled";
       } else {
         if (activeStatusFilter === "Assigned") {
           activeFilters.no_staff_accepted_tasks = true;
+        }
+        if (activeStatusFilter === "Assigned" || activeStatusFilter === "In Progress") {
+          activeFilters.order_status = "In Progress";
         }
       }
 
@@ -69,11 +72,8 @@ export default function QueueCardGrid({ activeStatusFilter }: QueueCardGridProps
 
       // Filter locally: Cancelled tab shows ONLY cancelled orders; other tabs exclude cancelled orders
       const filteredItems = activeStatusFilter === "Cancelled"
-        ? rawItems.filter((o) =>
-            String(o.order_status || "").toLowerCase().trim() === "cancel" ||
-            o.tasks?.some((t) => String(t.order_status || "").toLowerCase().trim() === "cancel")
-          )
-        : rawItems.filter((o) => String(o.order_status || "").toLowerCase().trim() !== "cancel");
+        ? rawItems.filter(isDepartmentOrderCancelled)
+        : rawItems.filter((o) => !isCancelledOrderStatus(o.order_status));
 
       setOrders(filteredItems);
       setTotalPages(data.total_pages || data.pagination?.total_pages || 1);
@@ -240,16 +240,14 @@ export default function QueueCardGrid({ activeStatusFilter }: QueueCardGridProps
                 orders.map((order) => {
                   const tasksList = order.tasks && order.tasks.length > 0 ? order.tasks : [null];
                   const tasksCount = tasksList.length;
-                  const isOrderCancelled =
-                    String(order.order_status || "").toLowerCase().trim() === "cancel";
+                  const isOrderCancelled = isCancelledOrderStatus(order.order_status);
 
                   return (
                     <React.Fragment key={order.order_id}>
                       {tasksList.map((task: DepartmentTask | null, tIdx: number) => {
                         const isFirstRow = tIdx === 0;
                         const isTaskCancelled =
-                          isOrderCancelled ||
-                          String(task?.order_status || "").toLowerCase().trim() === "cancel";
+                          isOrderCancelled || isCancelledOrderStatus(task?.order_status);
 
                         return (
                           <tr key={`${order.order_id}-${task?.id || tIdx}`} className="hover:bg-slate-50/80 transition-colors">
@@ -368,8 +366,7 @@ export default function QueueCardGrid({ activeStatusFilter }: QueueCardGridProps
           ) : (
             orders.map((order) => {
               const tasksList = order.tasks && order.tasks.length > 0 ? order.tasks : [null];
-              const isOrderCancelled =
-                String(order.order_status || "").toLowerCase().trim() === "cancel";
+              const isOrderCancelled = isCancelledOrderStatus(order.order_status);
 
               return (
                 <div
@@ -395,8 +392,7 @@ export default function QueueCardGrid({ activeStatusFilter }: QueueCardGridProps
                   <div className="space-y-2.5">
                     {tasksList.map((task: DepartmentTask | null, tIdx: number) => {
                       const isTaskCancelled =
-                        isOrderCancelled ||
-                        String(task?.order_status || "").toLowerCase().trim() === "cancel";
+                        isOrderCancelled || isCancelledOrderStatus(task?.order_status);
 
                       return (
                         <div

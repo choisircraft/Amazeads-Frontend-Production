@@ -39,3 +39,25 @@ export function getTaskQuantity(order: DepartmentOrder, task: DepartmentTask | n
 
   return null;
 }
+
+/** Checks whether an order/task status string represents cancellation ("Cancelled" or legacy "Cancel"). */
+export function isCancelledOrderStatus(status?: string | null): boolean {
+  const normalized = String(status || "").toLowerCase().trim();
+  return normalized === "cancelled" || normalized === "cancel";
+}
+
+/** Checks whether an order or any of its tasks has a cancelled order status. */
+export function isDepartmentOrderCancelled(order: DepartmentOrder): boolean {
+  return (
+    isCancelledOrderStatus(order.order_status) ||
+    Boolean(order.tasks?.some((t) => isCancelledOrderStatus(t?.order_status)))
+  );
+}
+
+/** Parses URL filter query params ("all"/"all_items" -> undefined, "assigned" -> true, default -> false). */
+export function parseTaskAssignedFilterParam(raw?: string | null): boolean | undefined {
+  const normalized = (raw || "").toLowerCase().trim();
+  if (normalized === "all" || normalized === "all_items") return undefined;
+  if (normalized === "assigned") return true;
+  return false;
+}

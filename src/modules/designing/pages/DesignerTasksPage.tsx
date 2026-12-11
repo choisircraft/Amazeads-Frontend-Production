@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Eye, Search, RotateCcw, CheckCircle2 } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
 import { getDesignerTasks, updateDesignerTaskStatus } from "../services/designerTask.service";
-import { getTaskQuantity } from "@/lib/departmentTask";
+import { getTaskQuantity, isCancelledOrderStatus, isDepartmentOrderCancelled } from "@/lib/departmentTask";
 import DesignerTaskDetailsModal from "../components/DesignerTaskDetailsModal";
 import { DepartmentOrder, DepartmentTask } from "@/types/departmentTask.types";
 import styles from "../components/DesignerTaskComponents.module.css";
@@ -49,9 +49,12 @@ export default function DesignerTasksPage() {
       if (completionDate) activeFilters.completion_date = completionDate;
 
       if (activeStatusFilter === "Cancelled") {
-        activeFilters.order_status = "Cancel";
+        activeFilters.order_status = "Cancelled";
       } else {
         if (activeStatusFilter) activeFilters.task_status = activeStatusFilter;
+        if (activeStatusFilter === "Assigned" || activeStatusFilter === "In Progress") {
+          activeFilters.order_status = "In Progress";
+        }
       }
 
       const data = await getDesignerTasks(currentPage, 5, activeFilters);
@@ -59,11 +62,8 @@ export default function DesignerTasksPage() {
 
       // Filter locally: Cancelled tab shows ONLY cancelled orders; other tabs exclude cancelled orders
       const filteredItems = activeStatusFilter === "Cancelled"
-        ? rawItems.filter((o) =>
-            String(o.order_status || "").toLowerCase().trim() === "cancel" ||
-            o.tasks?.some((t) => String(t.order_status || "").toLowerCase().trim() === "cancel")
-          )
-        : rawItems.filter((o) => String(o.order_status || "").toLowerCase().trim() !== "cancel");
+        ? rawItems.filter(isDepartmentOrderCancelled)
+        : rawItems.filter((o) => !isCancelledOrderStatus(o.order_status));
 
       setOrders(filteredItems);
       setTotalPages(data.total_pages || data.pagination?.total_pages || 1);
@@ -266,16 +266,14 @@ export default function DesignerTasksPage() {
                 orders.map((order) => {
                   const tasksList = order.tasks && order.tasks.length > 0 ? order.tasks : [null];
                   const tasksCount = tasksList.length;
-                  const isOrderCancelled =
-                    String(order.order_status || "").toLowerCase().trim() === "cancel";
+                  const isOrderCancelled = isCancelledOrderStatus(order.order_status);
 
                   return (
                     <React.Fragment key={order.order_id}>
                       {tasksList.map((task: DepartmentTask | null, tIdx: number) => {
                         const isFirstRow = tIdx === 0;
                         const isTaskCancelled =
-                          isOrderCancelled ||
-                          String(task?.order_status || "").toLowerCase().trim() === "cancel";
+                          isOrderCancelled || isCancelledOrderStatus(task?.order_status);
 
                         return (
                           <tr key={`${order.order_id}-${task?.id || tIdx}`} className="hover:bg-slate-50/50 transition-colors">
@@ -395,8 +393,7 @@ export default function DesignerTasksPage() {
           ) : (
             orders.map((order) => {
               const tasksList = order.tasks && order.tasks.length > 0 ? order.tasks : [null];
-              const isOrderCancelled =
-                String(order.order_status || "").toLowerCase().trim() === "cancel";
+              const isOrderCancelled = isCancelledOrderStatus(order.order_status);
 
               return (
                 <div
@@ -421,8 +418,7 @@ export default function DesignerTasksPage() {
 
                   {tasksList.map((task: DepartmentTask | null, tIdx: number) => {
                     const isTaskCancelled =
-                      isOrderCancelled ||
-                      String(task?.order_status || "").toLowerCase().trim() === "cancel";
+                      isOrderCancelled || isCancelledOrderStatus(task?.order_status);
 
                     return (
                       <div key={`mob-t-${task?.id || tIdx}`} className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 space-y-2 text-xs">

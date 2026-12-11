@@ -1982,11 +1982,11 @@ export default function ProjectManagerOverviewPage({ role = "project-manager" }:
           return;
         }
         if (orderStatusKey === "ProjectsForDesignToday") {
-          router.push(`${rolePrefix}/productfor-design?from=overview`);
+          router.push(`${rolePrefix}/productfor-design?filter=all&from=overview`);
           return;
         }
         if (orderStatusKey === "ProjectsForPrintToday") {
-          router.push(`${rolePrefix}/productfor-print?from=overview`);
+          router.push(`${rolePrefix}/productfor-print?filter=all&from=overview`);
           return;
         }
         if (orderStatusKey === "Due Today") {

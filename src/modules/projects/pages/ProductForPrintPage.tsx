@@ -16,11 +16,13 @@ import PMUpdateDatesModal from "@/modules/project-manager/components/PMUpdateDat
 import SalesStaffFilter from "@/modules/orders/components/SalesStaffFilter";
 import styles from "@/modules/project-manager/components/PMOrderComponents.module.css";
 import { formatDateStyle } from "@/lib/formatDate";
+import { parseTaskAssignedFilterParam } from "@/lib/departmentTask";
 import { PriorityBadge, sortByCompletionDate } from "@/modules/project-manager/utils/completionPriority";
 
 function ProductForPrintContent({ role = "project-manager" }: { role?: UserRole }) {
   const searchParams = useSearchParams();
   const fromOverview = searchParams.get("from") === "overview";
+  const initialTaskFilter = parseTaskAssignedFilterParam(searchParams.get("filter"));
   const { selectedCategory } = useProjectManagerStore();
   const activeCategoryId = selectedCategory?.id || CATEGORY_IDS.CRYSTAL_WALL_ART;
 
@@ -52,7 +54,7 @@ function ProductForPrintContent({ role = "project-manager" }: { role?: UserRole 
     from: "",
     to: "",
   });
-  const [taskFilter, setTaskFilter] = useState<boolean | undefined>(false);
+  const [taskFilter, setTaskFilter] = useState<boolean | undefined>(initialTaskFilter);
   const [isUptoDate, setIsUptoDate] = useState<boolean>(false);
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
 
