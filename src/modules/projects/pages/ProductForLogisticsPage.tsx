@@ -38,7 +38,6 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
   }, [search]);
 
   const [taskFilter, setTaskFilter] = useState<boolean | undefined>(false);
-  const [tasksCompletedFilter, setTasksCompletedFilter] = useState<boolean | undefined>(undefined);
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
 
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
@@ -52,8 +51,8 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
   // Check if project is assigned to logistics
   const isLogisticsTaskAssigned = (proj: any): boolean => {
     if (!proj) return false;
-    if (taskFilter === true || tasksCompletedFilter === true) return true;
-    if (taskFilter === false && tasksCompletedFilter === undefined) return false;
+    if (taskFilter === true) return true;
+    if (taskFilter === false) return false;
 
     // 1. Direct flags on project
     if (proj.logistics_task_assigned === true || proj.is_logistics_assigned === true) return true;
@@ -96,8 +95,8 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
   };
 
   const isOrderLogisticsAssigned = (order: any): boolean => {
-    if (taskFilter === true || tasksCompletedFilter === true) return true;
-    if (taskFilter === false && tasksCompletedFilter === undefined) return false;
+    if (taskFilter === true) return true;
+    if (taskFilter === false) return false;
     if (!order) return false;
     const projects = order.projects && order.projects.length > 0 ? order.projects : [null];
     return projects.every((p: any) => isLogisticsTaskAssigned(p));
@@ -110,7 +109,7 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
         currentPage,
         5,
         taskFilter,
-        tasksCompletedFilter,
+        undefined,
         role,
         activeCategoryId,
         debouncedSearch.trim() || undefined,
@@ -130,13 +129,12 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
 
   useEffect(() => {
     fetchLogisticsProjects();
-  }, [currentPage, taskFilter, tasksCompletedFilter, selectedCategory, debouncedSearch, selectedStaffId, role]);
+  }, [currentPage, taskFilter, selectedCategory, debouncedSearch, selectedStaffId, role]);
 
   const handleResetFilters = () => {
     setSearch("");
     setDebouncedSearch("");
     setTaskFilter(false);
-    setTasksCompletedFilter(undefined);
     setSelectedStaffId("");
     setCurrentPage(1);
   };
@@ -174,20 +172,20 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
 
           <div className="flex items-center gap-1 bg-slate-200/60 p-0.5 rounded-lg">
             <button
-              onClick={() => { setTaskFilter(false); setTasksCompletedFilter(undefined); setCurrentPage(1); }}
-              className={`px-3 py-1 rounded-md transition-colors cursor-pointer text-[11px] ${taskFilter === false && tasksCompletedFilter === undefined ? "bg-white text-indigo-700 font-bold shadow-2xs" : "text-slate-600 hover:text-slate-900"}`}
+              onClick={() => { setTaskFilter(false); setCurrentPage(1); }}
+              className={`px-3 py-1 rounded-md transition-colors cursor-pointer text-[11px] ${taskFilter === false ? "bg-white text-indigo-700 font-bold shadow-2xs" : "text-slate-600 hover:text-slate-900"}`}
             >
               Pending Assign
             </button>
             <button
-              onClick={() => { setTaskFilter(undefined); setTasksCompletedFilter(true); setCurrentPage(1); }}
-              className={`px-3 py-1 rounded-md transition-colors cursor-pointer text-[11px] ${tasksCompletedFilter === true ? "bg-white text-indigo-700 font-bold shadow-2xs" : "text-slate-600 hover:text-slate-900"}`}
+              onClick={() => { setTaskFilter(true); setCurrentPage(1); }}
+              className={`px-3 py-1 rounded-md transition-colors cursor-pointer text-[11px] ${taskFilter === true ? "bg-white text-indigo-700 font-bold shadow-2xs" : "text-slate-600 hover:text-slate-900"}`}
             >
               Assigned
             </button>
             <button
-              onClick={() => { setTaskFilter(undefined); setTasksCompletedFilter(undefined); setCurrentPage(1); }}
-              className={`px-3 py-1 rounded-md transition-colors cursor-pointer text-[11px] ${taskFilter === undefined && tasksCompletedFilter === undefined ? "bg-white text-indigo-700 font-bold shadow-2xs" : "text-slate-600 hover:text-slate-900"}`}
+              onClick={() => { setTaskFilter(undefined); setCurrentPage(1); }}
+              className={`px-3 py-1 rounded-md transition-colors cursor-pointer text-[11px] ${taskFilter === undefined ? "bg-white text-indigo-700 font-bold shadow-2xs" : "text-slate-600 hover:text-slate-900"}`}
             >
               All Items
             </button>
