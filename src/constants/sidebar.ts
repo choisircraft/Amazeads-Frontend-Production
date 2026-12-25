@@ -80,6 +80,7 @@ export const SIDEBAR_MENU_BY_ROLE: Record<string, SidebarMenuItem[]> = {
       ]
     },
     { name: "Sales Reports", path: "/sales/reports", iconName: "CalendarDays", hasArrow: false },
+    { name: "Transactions", path: "/sales/transactions", iconName: "Landmark", hasArrow: false },
     { name: "Daily Task", path: "/sales/daily-tasks", iconName: "ClipboardList", hasArrow: false },
     { name: "Customer", path: "/sales/customers", iconName: "Users", hasArrow: false },
     { name: "Back To Category", path: "/sales", iconName: "ArrowLeft", hasArrow: false },

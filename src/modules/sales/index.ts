@@ -15,6 +15,7 @@ export { default as QuotationListPage } from "./pages/QuotationListPage";
 export { default as ClosedOrdersPage } from "./pages/ClosedOrdersPage";
 export { default as CustomersPage } from "./pages/CustomersPage";
 export { default as SalesReportsPage } from "./pages/SalesReportsPage";
+export { default as SalesTransactionsPage } from "./pages/SalesTransactionsPage";
 export { default as CancelledOrdersPage } from "./pages/CancelledOrdersPage";
 export { default as SalesOrderStatusOrdersPage } from "./pages/SalesOrderStatusOrdersPage";
 export { default as InTransitPage } from "./pages/InTransitPage";
