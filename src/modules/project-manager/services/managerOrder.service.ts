@@ -359,6 +359,7 @@ export interface PMTasksMasterListResponse {
   total_pages?: number;
   projects_total_count?: number;
   projects_page_size?: number;
+  total_projects_quantity?: number;
   pagination?: {
     page?: number;
     page_size?: number;
@@ -366,6 +367,7 @@ export interface PMTasksMasterListResponse {
     total_pages?: number;
     projects_total_count?: number;
     projects_page_size?: number;
+    total_projects_quantity?: number;
   };
   [key: string]: unknown;
 }

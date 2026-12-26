@@ -70,6 +70,7 @@ function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [totalTasksCount, setTotalTasksCount] = useState(0);
+  const [totalTasksQuantity, setTotalTasksQuantity] = useState(0);
   const [taskSize, setTaskSize] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -188,6 +189,9 @@ function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
       setTotalCount(data.total ?? data.pagination?.total_count ?? items.length);
       setTotalTasksCount(
         data.projects_total_count ?? data.pagination?.projects_total_count ?? fallbackTaskCount
+      );
+      setTotalTasksQuantity(
+        data.total_projects_quantity ?? data.pagination?.total_projects_quantity ?? 0
       );
       setTaskSize(
         data.projects_page_size ?? data.pagination?.projects_page_size ?? fallbackTaskCount
@@ -484,6 +488,7 @@ function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
               <tr>
                 <th style={{ width: "85px" }}>ORDER ID</th>
                 <th>PRODUCT</th>
+                <th style={{ width: "75px", textAlign: "center" }}>QUANTITY</th>
                 <th style={{ width: "150px" }}>DEPARTMENT / UNIT</th>
                 <th style={{ width: "130px" }}>ASSIGNED TO</th>
                 <th style={{ width: "130px" }}>ASSIGNED BY</th>
@@ -494,9 +499,9 @@ function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px" }}>Loading department tasks register...</td></tr>
+                <tr><td colSpan={9} style={{ textAlign: "center", padding: "20px" }}>Loading department tasks register...</td></tr>
               ) : orders.length === 0 ? (
-                <tr><td colSpan={8} style={{ textAlign: "center", padding: "24px" }}>No tasks found for selected filters.</td></tr>
+                <tr><td colSpan={9} style={{ textAlign: "center", padding: "24px" }}>No tasks found for selected filters.</td></tr>
               ) : (
                 orders.map((order) => {
                   const tasksList = order.tasks && order.tasks.length > 0 ? order.tasks : [null];
@@ -519,6 +524,11 @@ function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
                             {/* Product Name */}
                             <td style={{ fontWeight: 700, fontSize: "0.78rem" }}>
                               {task ? task.product_name : "—"}
+                            </td>
+
+                            {/* Quantity */}
+                            <td className="align-middle text-center text-xs font-bold text-slate-700">
+                              {task?.quantity ?? "—"}
                             </td>
 
                             {/* Department & Sub-Department Unit */}
@@ -585,6 +595,9 @@ function PMTasksContent({ role = "project-manager" }: { role?: UserRole }) {
               <span className="inline-flex flex-wrap items-center gap-2 text-[11px] font-bold">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
                   Total Tasks: <strong className="font-black text-indigo-900">{totalTasksCount}</strong>
+                  <span className="text-[10.5px] font-semibold text-indigo-700">
+                    (Total Tasks Quantity: <strong className="font-black text-indigo-900">{totalTasksQuantity}</strong>)
+                  </span>
                 </span>
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
                   Page Task Size: <strong className="font-black text-slate-900">{taskSize}</strong>
