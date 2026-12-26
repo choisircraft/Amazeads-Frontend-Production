@@ -3,6 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { Eye, Plus, Search, X, RotateCcw, Check } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
+import DateFilterDropdown, {
+  DateFilterValue,
+  EMPTY_DATE_FILTER,
+  buildDateRangeParams,
+} from "@/components/ui/DateFilterDropdown";
 import { getProjectsForLogisticsList, UserRole } from "@/modules/project-manager/services/managerOrder.service";
 import { useProjectManagerStore } from "@/store/projectManagerStore";
 import { CATEGORY_IDS } from "@/constants/categories";
@@ -39,6 +44,7 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
 
   const [taskFilter, setTaskFilter] = useState<boolean | undefined>(false);
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
+  const [completionDate, setCompletionDate] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
 
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
@@ -105,6 +111,12 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
   const fetchLogisticsProjects = async () => {
     setIsLoading(true);
     try {
+      const completionParams = buildDateRangeParams(
+        completionDate,
+        "completion_date",
+        "completion_from_date",
+        "completion_to_date"
+      );
       const data = await getProjectsForLogisticsList(
         currentPage,
         5,
@@ -113,7 +125,8 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
         role,
         activeCategoryId,
         debouncedSearch.trim() || undefined,
-        selectedStaffId ? Number(selectedStaffId) : undefined
+        selectedStaffId ? Number(selectedStaffId) : undefined,
+        completionParams
       );
       const items = data.items || [];
 
@@ -129,13 +142,14 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
 
   useEffect(() => {
     fetchLogisticsProjects();
-  }, [currentPage, taskFilter, selectedCategory, debouncedSearch, selectedStaffId, role]);
+  }, [currentPage, taskFilter, selectedCategory, debouncedSearch, selectedStaffId, completionDate, role]);
 
   const handleResetFilters = () => {
     setSearch("");
     setDebouncedSearch("");
     setTaskFilter(false);
     setSelectedStaffId("");
+    setCompletionDate(EMPTY_DATE_FILTER);
     setCurrentPage(1);
   };
 
@@ -190,6 +204,15 @@ export function ProductForLogisticsPage({ role = "project-manager" }: { role?: U
               All Items
             </button>
           </div>
+
+          <DateFilterDropdown
+            label="Completion Date"
+            value={completionDate}
+            onChange={(val) => {
+              setCompletionDate(val);
+              setCurrentPage(1);
+            }}
+          />
 
           <SalesStaffFilter
             role={role}

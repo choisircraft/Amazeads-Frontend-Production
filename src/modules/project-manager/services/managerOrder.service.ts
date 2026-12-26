@@ -240,7 +240,8 @@ export async function getProjectsForProductionList(
   role: UserRole = "project-manager",
   categoryId?: number,
   search?: string,
-  createdBy?: number
+  createdBy?: number,
+  extraParams?: Record<string, string | number | boolean>
 ): Promise<any> {
   const params: any = { page, page_size: pageSize };
   if (taskAssigned !== undefined) {
@@ -254,6 +255,9 @@ export async function getProjectsForProductionList(
   }
   if (createdBy !== undefined) {
     params.created_by = createdBy;
+  }
+  if (extraParams) {
+    Object.assign(params, extraParams);
   }
   const response = await api.get(`/${role}/projects/projects-for-production`, { params });
   return response.data;
@@ -274,7 +278,8 @@ export async function getProjectsForLogisticsList(
   role: UserRole = "project-manager",
   categoryId?: number,
   search?: string,
-  createdBy?: number
+  createdBy?: number,
+  extraParams?: Record<string, string | number | boolean>
 ): Promise<any> {
   const params: any = { page, page_size: pageSize };
   if (logisticsTaskAssigned !== undefined) {
@@ -291,6 +296,9 @@ export async function getProjectsForLogisticsList(
   }
   if (createdBy !== undefined) {
     params.created_by = createdBy;
+  }
+  if (extraParams) {
+    Object.assign(params, extraParams);
   }
   const response = await api.get(`/${role}/projects/projects-for-logistics`, { params });
   return response.data;
