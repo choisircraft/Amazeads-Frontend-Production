@@ -14,6 +14,8 @@ import {
   Search,
   X,
   ArrowLeft,
+  Pencil,
+  MessageSquarePlus,
 } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
 import DateFilterDropdown, {
@@ -23,6 +25,7 @@ import DateFilterDropdown, {
 } from "@/components/ui/DateFilterDropdown";
 import { getInTransitOrders, getDeliveryTypes } from "@/modules/project-manager/services/courierTracking.service";
 import MarkDeliveredModal from "@/modules/project-manager/components/MarkDeliveredModal";
+import InTransitRemarksModal from "@/modules/project-manager/components/InTransitRemarksModal";
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
 import ProjectProgressTimelineDropdown from "@/modules/project-manager/components/ProjectProgressTimelineDropdown";
 import SalesStaffFilter from "../components/SalesStaffFilter";
@@ -64,6 +67,10 @@ function InTransitContent({ role = "project-manager" }: { role?: UserRole }) {
   // Mark Delivered modal
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [isDeliveredModalOpen, setIsDeliveredModalOpen] = useState(false);
+
+  // In-Transit Remarks modal
+  const [remarksOrder, setRemarksOrder] = useState<any>(null);
+  const [isRemarksModalOpen, setIsRemarksModalOpen] = useState(false);
 
   useEffect(() => {
     getDeliveryTypes(role).then(setDeliveryTypes).catch(console.error);
@@ -342,11 +349,11 @@ function InTransitContent({ role = "project-manager" }: { role?: UserRole }) {
               <tr>
                 <th style={{ width: "110px" }}>ORDER NUMBER</th>
                 <th style={{ width: "160px" }}>CUSTOMER</th>
-                <th>PRODUCT</th>
-                <th style={{ width: "145px" }}>TRACKING ID</th>
+                <th style={{ minWidth: "230px" }}>PRODUCT</th>
+                <th style={{ width: "105px" }}>TRACKING ID</th>
                 <th style={{ width: "130px" }}>DELIVERY TYPE</th>
                 <th style={{ width: "140px", textAlign: "center" }}>COMPLETION DATE</th>
-                <th style={{ width: "120px" }}>TOTAL AMOUNT</th>
+                <th style={{ width: "120px" }}>TOTAL AMT</th>
                 <th style={{ width: "100px", textAlign: "center" }}>STATUS</th>
                 <th style={{ width: "140px", textAlign: "center" }}>ACTION</th>
               </tr>
@@ -419,13 +426,13 @@ function InTransitContent({ role = "project-manager" }: { role?: UserRole }) {
 
                             {isFirstRow && (
                               <>
-                                <td rowSpan={projectsCount} className="align-middle">
+                                <td rowSpan={projectsCount} className="align-middle max-w-[105px]">
                                   {order.tracking_id ? (
-                                    <span className="font-mono font-bold text-indigo-700 text-[9.5px] break-words whitespace-normal leading-snug block">
+                                    <span className="font-mono font-bold text-indigo-700 text-[11px] break-all whitespace-normal leading-snug block">
                                       {order.tracking_id}
                                     </span>
                                   ) : (
-                                    <span className="text-slate-400 italic text-[9.5px] break-words whitespace-normal block">Tracking ID Not Assigned</span>
+                                    <span className="text-slate-400 italic text-[10.5px] break-words whitespace-normal block">Tracking ID Not Assigned</span>
                                   )}
                                 </td>
                                 <td rowSpan={projectsCount} className="font-semibold text-slate-700 capitalize align-middle">{order.delivery_type_name || "—"}</td>
@@ -462,9 +469,48 @@ function InTransitContent({ role = "project-manager" }: { role?: UserRole }) {
                                   )}
                                 </td>
                                 <td rowSpan={projectsCount} className="text-center align-middle">
-                                  <span className="px-2.5 py-0.5 text-[10px] font-extrabold rounded-md uppercase bg-indigo-600 text-white">
-                                    In Transit
-                                  </span>
+                                  <div className="flex flex-col items-center justify-center gap-1.5">
+                                    {order.in_transit_remarks ? (
+                                      <div className="flex items-start justify-center gap-1 max-w-[170px]">
+                                        <span className="text-[11px] font-medium text-slate-600 break-words whitespace-normal leading-snug text-center">
+                                          {order.in_transit_remarks}
+                                        </span>
+                                        {role !== "sales" && (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setRemarksOrder(order);
+                                              setIsRemarksModalOpen(true);
+                                            }}
+                                            className="p-0.5 text-slate-400 hover:text-indigo-600 cursor-pointer shrink-0 transition-colors"
+                                            title="Edit In-Transit Remarks"
+                                          >
+                                            <Pencil size={12} />
+                                          </button>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <>
+                                        <span className="px-2.5 py-0.5 text-[10px] font-extrabold rounded-md uppercase bg-indigo-600 text-white">
+                                          {order.order_status || "In Transit"}
+                                        </span>
+                                        {role !== "sales" && (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setRemarksOrder(order);
+                                              setIsRemarksModalOpen(true);
+                                            }}
+                                            className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer transition-colors"
+                                            title="Add In-Transit Remarks"
+                                          >
+                                            <MessageSquarePlus size={13} />
+                                            <span>Add Remarks</span>
+                                          </button>
+                                        )}
+                                      </>
+                                    )}
+                                  </div>
                                 </td>
                                 <OrderActionCell
                                   rowSpan={projectsCount}
@@ -530,6 +576,25 @@ function InTransitContent({ role = "project-manager" }: { role?: UserRole }) {
           }}
           onSuccess={() => {
             setIsDeliveredModalOpen(false);
+            fetchOrders();
+          }}
+        />
+      )}
+
+      {/* In-Transit Remarks Modal */}
+      {role !== "sales" && (
+        <InTransitRemarksModal
+          isOpen={isRemarksModalOpen}
+          orderId={remarksOrder?.id || null}
+          orderNumber={remarksOrder?.order_number || null}
+          initialRemarks={remarksOrder?.in_transit_remarks || null}
+          onClose={() => {
+            setIsRemarksModalOpen(false);
+            setRemarksOrder(null);
+          }}
+          onSuccess={() => {
+            setIsRemarksModalOpen(false);
+            setRemarksOrder(null);
             fetchOrders();
           }}
         />

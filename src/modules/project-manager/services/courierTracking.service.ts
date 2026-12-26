@@ -87,3 +87,15 @@ export async function markOrderDeliveredFromPacked(orderId: number, invoiceId: s
   );
   return response.data;
 }
+
+// 7. Update In-Transit Remarks (/project-manager/courier-and-tracking/orders/{orderId}/in-transit-remarks)
+export async function updateOrderInTransitRemarks(
+  orderId: number,
+  inTransitRemarks: string | null
+): Promise<any> {
+  const response = await api.patch(
+    `/project-manager/courier-and-tracking/orders/${orderId}/in-transit-remarks`,
+    { in_transit_remarks: inTransitRemarks }
+  );
+  return response.data;
+}
