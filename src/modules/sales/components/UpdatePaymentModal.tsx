@@ -38,7 +38,9 @@ const normalizePaymentType = (type?: string | null): string => {
   const t = type.trim();
   const lower = t.toLowerCase();
   if (lower === "cash") return "Cash";
-  if (lower === "upi" || lower.includes("gpay")) return "UPI";
+  if (lower === "upi") return "UPI";
+  if (lower === "gpay" || lower === "google pay") return "GPay";
+  if (lower === "phonepay" || lower === "phonepe" || lower === "phone pay") return "PhonePay";
   if (lower === "credit/debit card" || lower === "credit card" || lower === "debit card") return "Credit/Debit Card";
   if (lower === "card") return "Card";
   if (lower === "bank transfer" || lower === "transfer" || lower === "bank") return "Bank Transfer";
@@ -421,10 +423,12 @@ export default function UpdatePaymentModal({
                         <option value="Credit/Debit Card">💳 Credit/Debit Card</option>
                         <option value="Card">💳 Card</option>
                         <option value="UPI">📱 UPI</option>
+                        <option value="GPay">📲 GPay</option>
+                        <option value="PhonePay">🟣 PhonePay</option>
                         <option value="Bank Transfer">🏦 Bank Transfer</option>
                         <option value="Cheque">📄 Cheque</option>
                         <option value="Cash">💰 Cash</option>
-                        {selectedPaymentType && !["Credit/Debit Card", "Card", "UPI", "Bank Transfer", "Cheque", "Cash"].includes(selectedPaymentType) && (
+                        {selectedPaymentType && !["Credit/Debit Card", "Card", "UPI", "GPay", "PhonePay", "Bank Transfer", "Cheque", "Cash"].includes(selectedPaymentType) && (
                           <option value={selectedPaymentType}>{selectedPaymentType}</option>
                         )}
                       </select>

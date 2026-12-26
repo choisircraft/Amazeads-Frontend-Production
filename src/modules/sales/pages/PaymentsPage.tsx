@@ -281,6 +281,10 @@ function PaymentsContent({ role }: { role?: UserRole }) {
 
   const getPaymentTypeLabel = (type?: string | null) => {
     if (!type) return "—";
+    const trimmed = type.trim();
+    const lower = trimmed.toLowerCase();
+    if (lower === "gpay" || lower === "google pay") return "📲 GPay";
+    if (lower === "phonepay" || lower === "phonepe" || lower === "phone pay") return "🟣 PhonePay";
     const mapping: Record<string, string> = {
       "Cash": "💰 Cash",
       "Credit/Debit Card": "💳 Card",
@@ -289,7 +293,7 @@ function PaymentsContent({ role }: { role?: UserRole }) {
       "Bank Transfer": "🏦 Transfer",
       "Cheque": "📄 Cheque"
     };
-    return mapping[type] || type;
+    return mapping[trimmed] || trimmed;
   };
 
   const isAnyFilterActive = Boolean(search || mobileSearch || commitDate || completionDate || activePaymentFilter !== "Partial");

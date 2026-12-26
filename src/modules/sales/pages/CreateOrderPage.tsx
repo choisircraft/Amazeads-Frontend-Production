@@ -40,6 +40,8 @@ const normalizePaymentType = (type?: string | null): string => {
   const lower = t.toLowerCase();
   if (lower === "cash") return "Cash";
   if (lower === "upi") return "UPI";
+  if (lower === "gpay" || lower === "google pay") return "GPay";
+  if (lower === "phonepay" || lower === "phonepe" || lower === "phone pay") return "PhonePay";
   if (lower === "card" || lower === "credit/debit card" || lower === "credit card" || lower === "debit card") return "Credit/Debit Card";
   if (lower === "bank transfer" || lower === "transfer" || lower === "bank") return "Bank Transfer";
   if (lower === "cheque" || lower === "check") return "Cheque";

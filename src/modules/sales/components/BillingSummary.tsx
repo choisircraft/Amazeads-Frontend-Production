@@ -141,12 +141,14 @@ export default function BillingSummary({
                   <option value="Credit/Debit Card">💳 Credit/Debit Card</option>
                   <option value="Card">💳 Card</option>
                   <option value="UPI">📱 UPI</option>
+                  <option value="GPay">📲 GPay</option>
+                  <option value="PhonePay">🟣 PhonePay</option>
                   <option value="Bank Transfer">🏦 Bank Transfer</option>
                   <option value="Cheque">📄 Cheque</option>
                   <option value="Cash">💰 Cash</option>
                 </>
               )}
-              {paymentType && !["Cash", "UPI", "Credit/Debit Card", "Card", "Bank Transfer", "Cheque", ""].includes(paymentType) && (
+              {paymentType && !["Cash", "UPI", "GPay", "PhonePay", "Credit/Debit Card", "Card", "Bank Transfer", "Cheque", ""].includes(paymentType) && (
                 <option value={paymentType}>{paymentType}</option>
               )}
             </select>
