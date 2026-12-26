@@ -60,13 +60,14 @@ export default function OrdersToClosePage() {
     balance_amount?: number | null;
   }) => {
     const normalizedStatus = String(order?.payment_status || "").trim().toLowerCase();
-    if (normalizedStatus !== "paid") {
+    const dueAmount = Number(order?.balance_amount || 0);
+    if (dueAmount > 0 || normalizedStatus !== "paid") {
       setPaymentAlert({
         isOpen: true,
         orderNumber: order?.order_number || null,
         orderId: order?.id || null,
         paymentStatus: order?.payment_status ? String(order.payment_status).trim() : "Not Paid",
-        balanceAmount: Number(order?.balance_amount || 0),
+        balanceAmount: dueAmount,
       });
       return;
     }
@@ -309,6 +310,7 @@ export default function OrdersToClosePage() {
         isOpen={isCloseModalOpen}
         orderId={selectedCloseOrder?.id || null}
         orderNumber={selectedCloseOrder?.order_number || null}
+        balanceAmount={selectedCloseOrder?.balance_amount ?? 0}
         onClose={() => {
           setIsCloseModalOpen(false);
           setSelectedCloseOrder(null);
@@ -344,29 +346,47 @@ export default function OrdersToClosePage() {
                 <AlertTriangle size={24} />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <h4 className="font-extrabold text-slate-800 text-sm">
-                  Order #{paymentAlert.orderNumber || paymentAlert.orderId} is not fully paid
+                  {paymentAlert.balanceAmount > 0
+                    ? `Order #${paymentAlert.orderNumber || paymentAlert.orderId} has a pending due amount`
+                    : `Order #${paymentAlert.orderNumber || paymentAlert.orderId} is not fully paid`}
                 </h4>
+
+                {paymentAlert.balanceAmount > 0 && (
+                  <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-rose-500">
+                      Due Amount
+                    </span>
+                    <span className="text-lg font-black text-rose-600">
+                      ₹{paymentAlert.balanceAmount.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-600">
                   <span>Payment Status:</span>
                   <span
                     className={`px-2 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider border ${
                       paymentAlert.paymentStatus.toLowerCase() === "partial"
                         ? "bg-amber-50 text-amber-700 border-amber-200"
+                        : paymentAlert.paymentStatus.toLowerCase() === "paid"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                         : "bg-rose-50 text-rose-700 border-rose-200"
                     }`}
                   >
                     {paymentAlert.paymentStatus}
                   </span>
                 </div>
-                {paymentAlert.balanceAmount > 0 && (
-                  <p className="text-xs font-bold text-rose-600">
-                    Due Amount: ₹{paymentAlert.balanceAmount.toLocaleString("en-IN")}
-                  </p>
-                )}
-                <p className="text-xs text-slate-500 font-medium pt-1">
-                  Only orders with payment status <span className="font-bold text-emerald-700">Paid</span> can be closed.
+
+                <p className="text-xs text-slate-500 font-medium pt-0.5">
+                  {paymentAlert.balanceAmount > 0
+                    ? "This order cannot be closed until the full due amount is cleared."
+                    : (
+                      <>
+                        Only orders with payment status <span className="font-bold text-emerald-700">Paid</span> can be closed.
+                      </>
+                    )}
                 </p>
               </div>
 
