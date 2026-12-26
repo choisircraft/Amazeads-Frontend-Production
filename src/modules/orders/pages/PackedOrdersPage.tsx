@@ -3,6 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { Package, Box, DollarSign, Filter, RotateCcw, Truck, CheckCircle2, Eye, Search, X } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
+import DateFilterDropdown, {
+  DateFilterValue,
+  EMPTY_DATE_FILTER,
+  buildDateRangeParams,
+} from "@/components/ui/DateFilterDropdown";
 import { getCourierOrders, getDeliveryTypes } from "@/modules/project-manager/services/courierTracking.service";
 import MoveToTransitModal from "@/modules/project-manager/components/MoveToTransitModal";
 import MarkDeliveredFromPackedModal from "@/modules/project-manager/components/MarkDeliveredFromPackedModal";
@@ -35,6 +40,7 @@ export function PackedOrdersPage({ role = "project-manager" }: { role?: UserRole
   const [statusFilter, setStatusFilter] = useState("Packed");
   const [deliveryTypeFilter, setDeliveryTypeFilter] = useState("");
   const [selectedStaffId, setSelectedStaffId] = useState("");
+  const [completionDateFilter, setCompletionDateFilter] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
 
   // Timeline & View Modal State
   const [selectedTimelineProjectId, setSelectedTimelineProjectId] = useState<number | null>(null);
@@ -74,7 +80,14 @@ export function PackedOrdersPage({ role = "project-manager" }: { role?: UserRole
   const fetchOrders = async () => {
     setIsLoading(true);
     try {
-      const filters: any = {};
+      const filters: any = {
+        ...buildDateRangeParams(
+          completionDateFilter,
+          "completion_date",
+          "completion_from_date",
+          "completion_to_date"
+        ),
+      };
       if (debouncedSearch.trim()) filters.search = debouncedSearch.trim();
       if (deliveryTypeFilter) filters.delivery_type_id = Number(deliveryTypeFilter);
       if (selectedStaffId) filters.created_by = Number(selectedStaffId);
@@ -92,7 +105,7 @@ export function PackedOrdersPage({ role = "project-manager" }: { role?: UserRole
 
   useEffect(() => {
     fetchOrders();
-  }, [currentPage, statusFilter, deliveryTypeFilter, activeCategoryId, debouncedSearch, selectedStaffId]);
+  }, [currentPage, statusFilter, deliveryTypeFilter, activeCategoryId, debouncedSearch, selectedStaffId, completionDateFilter]);
 
   const openViewModal = (order: any) => {
     setSelectedOrderId(order.id);
@@ -105,6 +118,7 @@ export function PackedOrdersPage({ role = "project-manager" }: { role?: UserRole
     setStatusFilter("Packed");
     setDeliveryTypeFilter("");
     setSelectedStaffId("");
+    setCompletionDateFilter(EMPTY_DATE_FILTER);
     setCurrentPage(1);
   };
 
@@ -292,6 +306,13 @@ export function PackedOrdersPage({ role = "project-manager" }: { role?: UserRole
               </option>
             ))}
           </select>
+
+          <DateFilterDropdown
+            label="Completion Date"
+            value={completionDateFilter}
+            onChange={(val) => { setCompletionDateFilter(val); setCurrentPage(1); }}
+            badgeClassName="inline-flex items-center gap-1 bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide whitespace-nowrap"
+          />
 
           {role !== "sales" && (
             <SalesStaffFilter

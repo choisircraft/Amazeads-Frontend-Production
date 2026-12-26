@@ -16,6 +16,11 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
+import DateFilterDropdown, {
+  DateFilterValue,
+  EMPTY_DATE_FILTER,
+  buildDateRangeParams,
+} from "@/components/ui/DateFilterDropdown";
 import { getInTransitOrders, getDeliveryTypes } from "@/modules/project-manager/services/courierTracking.service";
 import MarkDeliveredModal from "@/modules/project-manager/components/MarkDeliveredModal";
 import ViewOrderModal from "@/modules/sales/components/ViewOrderModal";
@@ -48,6 +53,8 @@ function InTransitContent({ role = "project-manager" }: { role?: UserRole }) {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [deliveryTypeFilter, setDeliveryTypeFilter] = useState("");
   const [selectedStaffId, setSelectedStaffId] = useState("");
+  const [completionDateFilter, setCompletionDateFilter] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
+  const [dispatchedDateFilter, setDispatchedDateFilter] = useState<DateFilterValue>(EMPTY_DATE_FILTER);
 
   // Timeline & View Order Details Modal State
   const [selectedTimelineProjectId, setSelectedTimelineProjectId] = useState<number | null>(null);
@@ -73,7 +80,20 @@ function InTransitContent({ role = "project-manager" }: { role?: UserRole }) {
   const fetchOrders = async () => {
     setIsLoading(true);
     try {
-      const filters: any = {};
+      const filters: any = {
+        ...buildDateRangeParams(
+          completionDateFilter,
+          "completion_date",
+          "completion_from_date",
+          "completion_to_date"
+        ),
+        ...buildDateRangeParams(
+          dispatchedDateFilter,
+          "dispatched_date",
+          "dispatched_from_date",
+          "dispatched_to_date"
+        ),
+      };
       if (debouncedSearch.trim()) filters.search = debouncedSearch.trim();
       if (deliveryTypeFilter) filters.delivery_type_id = Number(deliveryTypeFilter);
       if (selectedStaffId) filters.created_by = Number(selectedStaffId);
@@ -91,13 +111,15 @@ function InTransitContent({ role = "project-manager" }: { role?: UserRole }) {
 
   useEffect(() => {
     fetchOrders();
-  }, [currentPage, deliveryTypeFilter, activeCategoryId, debouncedSearch, selectedStaffId]);
+  }, [currentPage, deliveryTypeFilter, activeCategoryId, debouncedSearch, selectedStaffId, completionDateFilter, dispatchedDateFilter]);
 
   const handleResetFilters = () => {
     setSearch("");
     setDebouncedSearch("");
     setDeliveryTypeFilter("");
     setSelectedStaffId("");
+    setCompletionDateFilter(EMPTY_DATE_FILTER);
+    setDispatchedDateFilter(EMPTY_DATE_FILTER);
     setCurrentPage(1);
   };
 
@@ -276,6 +298,20 @@ function InTransitContent({ role = "project-manager" }: { role?: UserRole }) {
               <option key={dt.id} value={dt.id}>{dt.name}</option>
             ))}
           </select>
+
+          <DateFilterDropdown
+            label="Completion Date"
+            value={completionDateFilter}
+            onChange={(val) => { setCompletionDateFilter(val); setCurrentPage(1); }}
+            badgeClassName="inline-flex items-center gap-1 bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide whitespace-nowrap"
+          />
+
+          <DateFilterDropdown
+            label="Dispatched Date"
+            value={dispatchedDateFilter}
+            onChange={(val) => { setDispatchedDateFilter(val); setCurrentPage(1); }}
+            badgeClassName="inline-flex items-center gap-1 bg-indigo-50 text-indigo-600 border border-indigo-200 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide whitespace-nowrap"
+          />
 
           {role !== "sales" && (
             <SalesStaffFilter
