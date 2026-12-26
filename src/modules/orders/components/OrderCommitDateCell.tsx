@@ -6,6 +6,7 @@ interface OrderCommitDateCellProps {
   rowSpan?: number;
 }
 
+
 /** Renders a formatted order commit date table cell. */
 export default function OrderCommitDateCell({ date, rowSpan }: OrderCommitDateCellProps) {
   return (
